@@ -516,7 +516,7 @@ const ENOMP={beam:"Beams",flasher:"Flashers",blinder:"Cegadoras",blinder2:"Cegad
 /* Modelos por tipo de equipo (el primero es el predeterminado) */
 const MODELOS={beam:[["beam","Beam genérico"],["elite","Sunstar Elite Beam"],["alpha150","Sunstar Alpha Spot 150"],["sauron","Sunstar Sauron Lite (láser)"],["spot","Spot genérico"],["wash","Wash genérico"]],flasher:[["barra","Flasher de barra"],["strobe","Strobe LED"]],
  blinder:[["4f","Cegadora 4 focos"],["2f","Cegadora 2 focos"],["rigel200","Sunstar Rigel 200"]],blinder2:[["matriz","Cegadora matriz"],["8f","Cegadora 8 focos"],["hidra","Sunstar Hidra RS"]],
- humo:[["antari","Antari"]],
+ humo:[["antari","Máquina de humo Antari"]],
  laser:[["abanico","Láser de abanico"]],lztri:[["barra6","Barra de 6 láseres genérica"],["triton","Sunstar Triton RGB"]]};
 /* Fichas oficiales (sunstar.com.mx). Cómo se dibuja cada modelo: kind */
 const CATALOGO={
@@ -531,7 +531,7 @@ const kindOf=m=>(CATALOGO[m]&&CATALOGO[m].kind)||m;
 const modelOf=it=>{const L=MODELOS[it.t];if(!L)return null;return L.some(x=>x[0]===it.m)?it.m:L[0][0]};
 const modelName=(t,m)=>{const L=MODELOS[t];return(L.find(x=>x[0]===m)||L[0])[1]};
 function countRows(P){const m=new Map();P.items.forEach(i=>{if(!FIXT.includes(i.t))return;const md=modelOf(i),k=i.t+"|"+md;let r=m.get(k);
- if(!r){r={t:i.t,m:md,label:MODELOS[i.t].length>1?modelName(i.t,md):ENOMP[i.t],tot:0,ok:0,int:0,rep:0};m.set(k,r)}r.tot++;r[i.s]++});
+ if(!r){r={t:i.t,m:md,label:MODELOS[i.t].length>1||CATALOGO[md]?modelName(i.t,md):ENOMP[i.t],tot:0,ok:0,int:0,rep:0};m.set(k,r)}r.tot++;r[i.s]++});
  return[...m.values()].sort((a,b)=>FIXT.indexOf(a.t)-FIXT.indexOf(b.t))}
 const countTable=rows=>`<div class="tblw"><table><thead><tr><th>Equipo</th><th>Total</th><th>Funciona</th><th>Interm.</th><th>Reparación</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.label)}</td><td>${r.tot}</td><td style="color:${ST.ok.c}">${r.ok}</td><td style="color:${ST.int.c}">${r.int||"–"}</td><td style="color:${ST.rep.c}">${r.rep||"–"}</td></tr>`).join("")}</tbody></table></div>`;
 const THEMES={
