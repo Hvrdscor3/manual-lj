@@ -47,7 +47,10 @@ h3{font-size:24px;font-weight:600}
 .pbtn span{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
-.card canvas{display:block;width:100%;aspect-ratio:16/10;background:#080a12;max-width:100%}
+.sim{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sim canvas{display:block;width:100%;max-width:100%;aspect-ratio:16/9;background:#080a12;border-radius:8px;touch-action:none;cursor:grab}
+.simhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.card canvas{touch-action:pan-y;display:block;width:100%;aspect-ratio:16/10;background:#080a12;max-width:100%}
 .cbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
 .chead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .code{font-family:var(--f-mono);font-size:11px;font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:4px;padding:2px 6px;letter-spacing:.05em}
@@ -114,6 +117,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
         <select id="sel-sucursal"><option value="">Elige…</option></select>
       </label>
       <label class="ctl" for="bpm">BPM <input id="bpm" type="range" min="90" max="150" value="124"><span class="bpmv" id="bpmv">124</span></label>
+      <label class="ctl" for="vista">Vista <select id="vista"><option value="frente">Frente</option><option value="arriba">Arriba</option><option value="3d">3D</option></select></label>
       <button class="btn" id="play" type="button" aria-pressed="false">Pausa</button>
     </div>
     <nav class="tabs" role="tablist">
@@ -235,9 +239,76 @@ const vizzes=[];
 const io=new IntersectionObserver(es=>es.forEach(e=>{const v=vizzes.find(z=>z.c===e.target);if(v)v.vis=e.isIntersecting}));
 const ro=new ResizeObserver(es=>es.forEach(e=>{const v=vizzes.find(z=>z.c===e.target);if(v)size(v)}));
 function size(v){const d=devicePixelRatio||1,r=v.c.getBoundingClientRect();v.w=r.width;v.h=r.height;v.c.width=Math.round(r.width*d);v.c.height=Math.round(r.height*d);v.ctx.setTransform(d,0,0,d,0,0);draw(v,B)}
-function addViz(c,o){const v={c,ctx:c.getContext("2d"),o,vis:true,w:0,h:0};vizzes.push(v);io.observe(c);ro.observe(c);size(v)}
+function addViz(c,o){const v={c,ctx:c.getContext("2d"),o,vis:true,w:0,h:0};vizzes.push(v);io.observe(c);ro.observe(c);size(v);
+ const canRot=()=>(v.o.rig?v.cam&&v.cam.mode!=="top":VISTA==="3d")&&v.cam;
+ c.addEventListener("pointerdown",e=>{if(!canRot())return;v.drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)});
+ c.addEventListener("pointermove",e=>{if(!v.drag)return;v.cam.yaw-=(e.clientX-v.drag[0])*.01;v.cam.pitch=Math.max(.03,Math.min(1.45,v.cam.pitch+(e.clientY-v.drag[1])*.006));v.drag=[e.clientX,e.clientY];draw(v,B)});
+ const up=()=>{v.drag=null};c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
+ if(o.rig)c.addEventListener("wheel",e=>{if(!v.cam||v.cam.mode==="top")return;e.preventDefault();v.cam.dist=Math.max(3,Math.min(80,v.cam.dist*(1+Math.sign(e.deltaY)*.1)));draw(v,B)},{passive:false});
+ return v}
 
-function draw(v,B){
+/* ===== VISTA SUPERIOR Y 3D (sin luz volumétrica) ===== */
+let VISTA="frente";try{VISTA=localStorage.getItem("lj-vista")||"frente"}catch(e){}
+if(!["frente","arriba","3d"].includes(VISTA))VISTA="frente";
+const V3={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]}};
+function rigLinea(n){const fx=[];for(let i=0;i<n;i++)fx.push({p:[n>1?1.5+7*i/(n-1):5,3.6,1.2],fwd:[0,0,1],lat:[1,0,0],k:n>1?i/(n-1)*2-1:0,idx:i});
+ return{W:10,D:8,H:4,fx,n,glow:[],lines:[[[1.1,3.6,1.2],[8.9,3.6,1.2],"truss"]],zonas:[{x:5,z:.55,w:2.2,d:.8,label:"DJ"}],cam:{yaw:0,pitch:.32,dist:12.5}}}
+function rigPlot(P){const s=12/Math.max(P.w,P.h),W=P.w*s,D=P.h*s,H=4,yT=H-.4,C=[W/2,0,D/2];
+ const frame=(x,z)=>{const d=[x,W-x,z,D-z],m=d.indexOf(Math.min(...d)),fwd=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]][m];return{fwd,lat:[fwd[2],0,-fwd[0]]}};
+ const fx=P.items.filter(i=>i.t==="beam").map(i=>{const x=i.x*s,z=i.y*s,f=frame(x,z),off=V3.dot(V3.sub([x,0,z],C),f.lat),half=Math.abs(f.lat[0])*W/2+Math.abs(f.lat[2])*D/2;
+  return{p:[x,yT,z],...f,k:Math.max(-1,Math.min(1,off/(half||1))),ang:Math.atan2(z-C[2],x-C[0]),s:i.s}});
+ fx.sort((a,b)=>a.ang-b.ang).forEach((b,i)=>b.idx=i);
+ const glow=P.items.filter(i=>["flasher","blinder","blinder2"].includes(i.t)).map(i=>({p:[i.x*s,yT,i.y*s],t:i.t,s:i.s}));
+ const lines=[];P.items.forEach(i=>{if(i.t==="laser"||i.t==="truss"){const L=(i.len||(i.t==="truss"?200:88))*s/2,v=(i.rot||0)%180!==0,x=i.x*s,z=i.y*s;lines.push([[v?x:x-L,yT+.05,v?z-L:z],[v?x:x+L,yT+.05,v?z+L:z],i.t])}});
+ P.items.filter(i=>i.t==="lztri").forEach(i=>lines.push([[i.x*s-.08,yT,i.y*s],[i.x*s+.08,yT,i.y*s],"laser"]));
+ const zonas=P.items.filter(i=>i.t==="zona").map(i=>({x:i.x*s,z:i.y*s,w:(i.w||160)*s,d:(i.h||100)*s,label:i.label||""}));
+ return{W,D,H,fx,n:fx.length,glow,lines,zonas,cam:{yaw:.55,pitch:.72,dist:Math.max(W,D)*1.35}}}
+function aim(f,u,v){return V3.norm(V3.add(V3.add(V3.mul(f.lat,u),V3.mul(f.fwd,.25+(v+1)*.6)),[0,-1+(v+1)*.9,0]))}
+function hitRoom(p,d,R){let t=1e9;const tr=(a,b,c)=>{if(Math.abs(b)>1e-6){const q=(a-c)/b;if(q>1e-4&&q<t)t=q}};
+ tr(0,d[1],p[1]);tr(R.H,d[1],p[1]);tr(0,d[0],p[0]);tr(R.W,d[0],p[0]);tr(0,d[2],p[2]);tr(R.D,d[2],p[2]);return V3.add(p,V3.mul(d,t))}
+function projector(R,cam,w,h){
+ if(cam.mode==="top"){const s=Math.min(w/(R.W+1.2),h/(R.D+1.2));return p=>({x:w/2+(p[0]-R.W/2)*s,y:h/2+(p[2]-R.D/2)*s,s})}
+ const c=[R.W/2,1,R.D/2],cp=Math.cos(cam.pitch),pos=V3.add(c,V3.mul([cp*Math.sin(cam.yaw),Math.sin(cam.pitch),cp*Math.cos(cam.yaw)],cam.dist));
+ const f=V3.norm(V3.sub(c,pos)),r=V3.norm(V3.cross(f,[0,1,0])),u=V3.cross(r,f),F=Math.min(w,h*1.6)*.9;
+ return p=>{const q=V3.sub(p,pos),z=V3.dot(q,f);if(z<.15)return null;return{x:w/2+V3.dot(q,r)/z*F,y:h/2-V3.dot(q,u)/z*F,s:F/z}}}
+function draw3D(v,B){
+ const {ctx,w,h,o}=v;if(!w)return;
+ const R=v.rig&&v.rigSrc===o.rig&&v.rigN===(o.n||6)?v.rig:(v.rigSrc=o.rig,v.rigN=o.n||6,v.rig=o.rig||rigLinea(o.n||6));
+ if(!v.cam)v.cam={...R.cam,mode:"3d"};
+ const mode=o.rig?(v.cam.mode||"3d"):(VISTA==="arriba"?"top":"3d"),P=projector(R,{...v.cam,mode},w,h),sc=w/420;
+ ctx.clearRect(0,0,w,h);
+ const seg=(p1,p2,col,lw)=>{const a=P(p1),b=P(p2);if(!a||!b)return;ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()};
+ for(let x=0;x<=R.W+1e-6;x+=1)seg([x,0,0],[x,0,R.D],"#161b30",1);
+ for(let z=0;z<=R.D+1e-6;z+=1)seg([0,0,z],[R.W,0,z],"#161b30",1);
+ [[0,0],[R.W,0],[R.W,R.D],[0,R.D]].forEach(([x,z],i,a)=>{const n=a[(i+1)%4];seg([x,0,z],[n[0],0,n[1]],"#2a3150",1.5);if(mode==="3d")seg([x,0,z],[x,R.H,z],"#1b2138",1)});
+ ctx.font=`${Math.max(9,10*sc)}px "JetBrains Mono",monospace`;ctx.textAlign="center";
+ R.zonas.forEach(zn=>{const pts=[[zn.x-zn.w/2,zn.z-zn.d/2],[zn.x+zn.w/2,zn.z-zn.d/2],[zn.x+zn.w/2,zn.z+zn.d/2],[zn.x-zn.w/2,zn.z+zn.d/2]].map(([x,z])=>P([x,0,z]));if(pts.some(p=>!p))return;
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle="rgba(255,181,71,.08)";ctx.fill();ctx.setLineDash([5,4]);ctx.strokeStyle="#ffb547";ctx.lineWidth=1;ctx.stroke();ctx.setLineDash([]);
+  const c=P([zn.x,0,zn.z]);if(c){ctx.fillStyle="#ffb547";ctx.fillText(zn.label,c.x,c.y+4)}});
+ R.lines.forEach(([a,b,t])=>seg(a,b,t==="laser"?"rgba(63,224,255,.75)":"#3a4266",t==="laser"?2:3*sc));
+ const n=R.n,cols=o.colores.map(c=>COLORES[c]||"#fff"),t=((B/o.beats)%1+1)%1,f=PAT[o.mov],ef=INT[o.efecto||"fijo"],heads=[];
+ ctx.globalCompositeOperation="lighter";
+ R.fx.forEach(fx=>{const a=P(fx.p);if(!a)return;const col=cols[fx.idx%cols.length];
+  if(fx.s==="rep"){heads.push([a,"#ff4d5e",1]);return}
+  let I=ef(B,fx.idx,n);if(fx.s==="int"&&Math.sin(B*7.3+fx.idx*2.1)<-.55)I=0;
+  const [u,vv]=f(t,fx.idx,n,fx.k),hp=hitRoom(fx.p,aim(fx,u,vv),R),b=P(hp);heads.push([a,col,I]);if(!b||I<=0)return;
+  const len=Math.hypot(...V3.sub(hp,fx.p)),w1=Math.max(2,(.07*len+.05)*b.s),w0=Math.max(1,.05*a.s);
+  const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+  const g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,rgba(col,.5*I));g.addColorStop(1,rgba(col,.13*I));
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x+nx*w0,a.y+ny*w0);ctx.lineTo(b.x+nx*w1,b.y+ny*w1);ctx.lineTo(b.x-nx*w1,b.y-ny*w1);ctx.lineTo(a.x-nx*w0,a.y-ny*w0);ctx.closePath();ctx.fill();
+  const r=w1*1.4,rg=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,r);rg.addColorStop(0,rgba(col,.7*I));rg.addColorStop(1,rgba(col,0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(b.x,b.y,r,0,TAU);ctx.fill()});
+ const gI=o.efecto==="strobe"?INT.strobe(B):o.efecto==="pulso"?INT.pulso(B)*.5:.05;
+ R.glow.forEach(gl=>{const a=P(gl.p);if(!a)return;const I=gl.s==="rep"?0:gI,r=Math.max(3,(gl.t==="flasher"?.25:.35)*a.s);
+  const rg=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,r);rg.addColorStop(0,rgba(gl.t==="flasher"?"#f2f0ff":"#ffd9a0",.25+.75*I));rg.addColorStop(1,rgba("#ffd9a0",0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(a.x,a.y,r,0,TAU);ctx.fill()});
+ ctx.globalCompositeOperation="source-over";
+ heads.forEach(([a,col,I])=>{ctx.fillStyle="#2b3150";ctx.beginPath();ctx.arc(a.x,a.y,Math.max(2.5,4*sc),0,TAU);ctx.fill();ctx.fillStyle=rgba(col,.3+.7*I);ctx.beginPath();ctx.arc(a.x,a.y,Math.max(1.5,2.4*sc),0,TAU);ctx.fill()});
+ ctx.textAlign="left";ctx.fillStyle="#8c93ae";ctx.fillText(mode==="top"?"Vista superior":"3D · arrastra para girar",8,h-8);
+ const beat=Math.floor(((B%4)+4)%4);ctx.textAlign="right";ctx.fillStyle="#6c7396";ctx.fillText(`tiempo ${beat+1}/4`,w-22*sc,16*sc);
+ ctx.fillStyle=rgba("#ffb547",1-(B%1));ctx.beginPath();ctx.arc(w-12*sc,13*sc,4*sc,0,TAU);ctx.fill();
+}
+function draw(v,B){if(v.o.rig||VISTA!=="frente")return draw3D(v,B);drawFront(v,B)}
+function drawFront(v,B){
  const {ctx,w,h,o}=v;if(!w)return;
  const n=o.n||6,cols=o.colores.map(c=>COLORES[c]||"#fff"),t=((B/o.beats)%1+1)%1,f=PAT[o.mov],ef=INT[o.efecto||"fijo"];
  const sc=w/420,x0=w*.12,x1=w*.88,ty0=h*.12,cx=w/2,cy=h*.62,W=w*.42,H=h*.34;
@@ -360,6 +431,7 @@ sel.onchange=()=>setSuc(sel.value,true);
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{view=t.dataset.v;render()});
 window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(SUCURSALES.some(s=>s.id===id)&&id!==suc)setSuc(id,true)});
 const bpmEl=$("#bpm");bpmEl.oninput=()=>{bpm=+bpmEl.value;$("#bpmv").textContent=bpm};
+const vistaEl=$("#vista");vistaEl.value=VISTA;vistaEl.onchange=()=>{VISTA=vistaEl.value;try{localStorage.setItem("lj-vista",VISTA)}catch(e){}vizzes.forEach(v=>draw(v,B))};
 const playEl=$("#play");const setPlay=()=>{playEl.textContent=playing?"Pausa":"Reproducir";playEl.setAttribute("aria-pressed",!playing)};
 playEl.onclick=()=>{playing=!playing;setPlay()};setPlay();
 /* ===== EDITOR DE PLOTS ===== */
@@ -637,7 +709,7 @@ async function downloadFile(P){if(!DL)return"La descarga de archivos no está di
  try{await DL.save({filename:slugOf(P.nombre)+".ljplot.json",data:plotFile(P)});return"Archivo listo."}
  catch(e){return e&&e.code==="declined"?"Descarga cancelada.":e&&e.code==="host_unavailable"?"Esta app no puede guardar archivos. Ábrelo en un navegador o computadora.":"No se pudo descargar el archivo."}}
 
-let SUCPLOTS=null,impMsg="",clearAsk=false;
+let SUCPLOTS=null,impMsg="",clearAsk=false,SIMSEL="",SIMCAM=null;
 function sanitizePlot(d){return{nombre:String(d.nombre||"").slice(0,60),autor:String(d.autor||"").slice(0,40),w:clampSize(d.w,880),h:clampSize(d.h,560),items:(Array.isArray(d.items)?d.items:[]).slice(0,2000).map(clean).filter(Boolean),updatedAt:+d.updatedAt||0}}
 function plotDataHTML(d,S_){
  const c=counts(d),k=FIXT.filter(t=>c[t]),f=d.updatedAt?new Date(d.updatedAt).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"}):"";
@@ -650,6 +722,13 @@ function renderSucPlot(){
  const el=$("#suc-plot");if(!el)return;const S_=SUCURSALES.find(s=>s.id===suc);if(!S_)return;
  const imp=SUCPLOTS&&SUCPLOTS[S_.id],cur=currentSucPlot(S_);
  let h=imp?plotDataHTML(imp,S_):S_.plot?plotHTML(S_):`<section class="rules"><h2>Plot de luces</h2><p class="lead" style="margin-top:8px">Esta sucursal todavía no tiene plot. Impórtalo aquí abajo.</p></section>`;
+ const simOpts=[...S_.escenas.map((e,i)=>["s:"+i,e.nombre+" · "+e.momento,e]),...GENERALES.map((e,i)=>["g:"+i,e.nombre+" · general",e]),...MOVS.map(m=>["m:"+m.id,"Movimiento: "+m.nombre,{mov:m.id,beats:m.beats,colores:["Ámbar","Blanco"],efecto:"fijo"}])];
+ if(!simOpts.some(x=>x[0]===SIMSEL))SIMSEL=simOpts[0][0];
+ h+=`<section class="sim"><div class="simhead"><h2>Simulador 3D</h2><div class="row2">
+  <select id="sim-esc" aria-label="Escena a simular" style="max-width:260px">${simOpts.map(x=>`<option value="${x[0]}"${x[0]===SIMSEL?" selected":""}>${esc(x[1])}</option>`).join("")}</select>
+  <button class="btn" type="button" data-cam="3d">3D</button><button class="btn" type="button" data-cam="top">Arriba</button><button class="btn" type="button" data-cam="pista">Nivel de pista</button></div></div>
+  <canvas id="sim-cv"></canvas>
+  <p class="hint" style="margin:0">${cur?"Usa el plot de esta sucursal.":"Esta sucursal aún no tiene plot: se muestra un truss genérico."} Arrastra para girar y usa la rueda para acercar. Los equipos en reparación no encienden y los intermitentes parpadean.</p></section>`;
  const opts=(SAVED||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.nombre||"Plot sin nombre")}${d.sucursal===S_.id?" · esta sucursal":""}</option>`).join("");
  h+=`<section class="rules" style="display:flex;flex-direction:column;gap:12px"><div><h2>Importar plot</h2><p class="lead">Carga el archivo .ljplot.json que sale de la pestaña Crear plot, o elige uno de los plots guardados. ${LOCAL_MODE?"Reemplaza el plot que se muestra arriba en este dispositivo.":"Reemplaza el plot que se muestra arriba para todos en "+esc(S_.nombre)+"."}</p></div>
  ${DB?`<div class="row2"><button class="btn pri" type="button" id="imp-filebtn">Importar archivo…</button><input id="imp-file" type="file" accept=".json,application/json" hidden>
@@ -657,7 +736,15 @@ function renderSucPlot(){
  <div class="row2">${cur?`<button class="btn" type="button" id="imp-edit">Abrir en el editor</button><button class="btn" type="button" id="imp-dl">Descargar archivo</button>`:""}
  ${imp&&DB?`<button class="btn" type="button" id="imp-clear" style="color:#ff9aa5">${clearAsk?"Toca otra vez para quitarlo":"Quitar plot importado"}</button>`:""}</div>
  <div class="msg" role="status">${esc(impMsg)}</div></section>`;
+ for(let i=vizzes.length-1;i>=0;i--)if(el.contains(vizzes[i].c)){io.unobserve(vizzes[i].c);ro.unobserve(vizzes[i].c);vizzes.splice(i,1)}
  el.innerHTML=h;
+ {const rig=cur?rigPlot(cur):rigLinea(S_.cabezas),pick=()=>simOpts.find(x=>x[0]===SIMSEL)[2];
+  if(!SIMCAM||SIMCAM.key!==S_.id+":"+rig.n+":"+rig.W.toFixed(2))SIMCAM={...rig.cam,mode:"3d",key:S_.id+":"+rig.n+":"+rig.W.toFixed(2)};
+  const sv=addViz(el.querySelector("#sim-cv"),{...pick(),rig});sv.cam=SIMCAM;draw(sv,B);
+  el.querySelector("#sim-esc").onchange=e=>{SIMSEL=e.target.value;sv.o={...pick(),rig};draw(sv,B)};
+  el.querySelectorAll("[data-cam]").forEach(b=>b.onclick=()=>{const k=b.dataset.cam;
+   if(k==="top")SIMCAM.mode="top";else if(k==="3d")Object.assign(SIMCAM,{mode:"3d",yaw:rig.cam.yaw,pitch:rig.cam.pitch,dist:rig.cam.dist});
+   else Object.assign(SIMCAM,{mode:"3d",pitch:.05,dist:Math.max(rig.W,rig.D)*.45});draw(sv,B)})}
  const say=t=>{impMsg=t;renderSucPlot()};
  const write=async d=>{try{await DB.collection("sucursales").doc(S_.id).set({...d,items:d.items.map(clean).filter(Boolean),sucursal:S_.id,updatedAt:Date.now()});clearAsk=false;say("Plot importado en "+S_.nombre+".")}
   catch(e){say(e&&e.code==="invalid_argument"?"No se pudo importar: tu acceso es de solo lectura o el plot es demasiado grande.":"No se pudo importar. Intenta de nuevo.")}};
