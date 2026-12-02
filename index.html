@@ -422,7 +422,7 @@ ${S_.avisos?`<section class="rules"><h2>Antes de programar</h2><ol>${S_.avisos.m
 <div class="grid">${S_.escenas.map(e=>sceneCard(e,S_.cabezas)).join("")}</div>`:pickerHTML("Elige tu sucursal");
  }
  main.innerHTML=h;impMsg="";clearAsk=false;renderSucPlot();
- main.querySelectorAll("canvas").forEach(c=>addViz(c,JSON.parse(c.dataset.o)));
+ main.querySelectorAll("canvas[data-o]").forEach(c=>addViz(c,JSON.parse(c.dataset.o)));
  main.querySelectorAll("[data-suc]").forEach(b=>b.onclick=()=>setSuc(b.dataset.suc,true));
 }
 function setSuc(id,go){suc=id||null;try{id?localStorage.setItem("lj-suc",id):localStorage.removeItem("lj-suc")}catch(e){}
