@@ -118,6 +118,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .mf{display:flex;flex-direction:column;gap:8px}.mfr{display:flex;flex-direction:column;gap:8px;border:1px solid #2a3150;border-radius:8px;padding:10px}
 .mfl{display:flex;flex-wrap:wrap;gap:6px}.mfc{display:inline-flex;align-items:center;gap:4px;font-size:12px;border:1px solid #2a3150;border-radius:999px;padding:2px 4px 2px 10px}.mfc small{opacity:.6}
 .mfc button{background:none;border:0;color:inherit;cursor:pointer;font-size:14px;padding:0 6px}a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.eqi.sb{border-style:dashed;opacity:.85}.sbt{color:#ffb547;font-size:12px}
 @media (max-width:560px){.grid{grid-template-columns:1fr}input[type=range]{width:80px}.brand b{font-size:22px}}
 </style>
 
@@ -193,7 +194,8 @@ const SUCURSALES=[
   {nombre:"Cruce PDC",momento:"Drop",mov:"cruce",beats:2,colores:["Blanco","Rojo"],efecto:"strobe",nota:"Cruza el truss derecho contra el inferior (son los más completos). Flashers máximo 8 compases."},
   {nombre:"Frente al público",momento:"Breakdown",mov:"fan",beats:16,colores:["Magenta","Violeta"],efecto:"respira",nota:"Solo los 4 beams del truss frontal abren el fan hacia la pista; el perímetro queda en color fijo bajo."},
   {nombre:"Botella PDC",momento:"VIP / cumpleaños",mov:"foco",beats:8,colores:["Ámbar"],efecto:"pulso",nota:"Foco con los beams del truss derecho y los 2 blinders que funcionan al golpe."}]},
- {id:"satelite",nombre:"Satélite",cabezas:7,equipo:"20 Elite Beam · 6 Alpha Spot 150 · 4 Sauron Lite · 6 Rigel 200 · 2 Hidra RS · 8 barras Triton RGB (48 láseres) · 1 máquina de humo Antari",
+ {id:"satelite",nombre:"Satélite",cabezas:7,equipo:"20 Elite Beam · 6 Alpha Spot 150 · 4 Sauron Lite · 6 Rigel 200 · 2 Hidra RS · 8 barras Triton RGB (48 láseres) · 1 máquina de humo Antari · 4 Sauron 10 en stand by",
+  standby:[["beam","sauron10",4]],
   plot:{autor:"Light Jockeys",vb:[0,0,880,500],lzModel:"triton",humo:[[48,383,null,"antari"]],
    tipos:{beam:"Elite Beam, Alpha Spot y Sauron",lzbar:"Triton RGB (6 láseres)",blinder:"Rigel 200",blinder2:"Hidra RS",humo:"Máquina de humo"},
    zonas:[[692,150,140,170,"CABINA DJ"]],
@@ -915,8 +917,8 @@ function renderSucPlot(){
  const imp=SUCPLOTS&&SUCPLOTS[S_.id],cur=currentSucPlot(S_);
  let h=imp?plotDataHTML(imp,S_):S_.plot?plotHTML(S_):`<section class="rules"><h2>Plot de luces</h2><p class="lead" style="margin-top:8px">Esta sucursal todavía no tiene plot. Impórtalo aquí abajo.</p></section>`;
  const eq=cur?countRows(cur):[];
- if(eq.length)h+=`<section class="rules"><h2>Equipo de la sucursal</h2><div class="eq">${eq.map(r=>{const c=CATALOGO[r.m];
-  return`<div class="eqi"><b>${r.tot} × ${esc(r.label)}</b>${c?`<span>${esc(c.tipo)}</span><span class="hint">${esc(c.spec)}${c.custom?" · Agregado por el equipo":""}</span>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">${c.custom?"Ficha del fabricante ↗":"Ficha oficial ↗"}</a>`:""}`:`<span class="hint">${MODELOS[r.t].length>1&&MODELOS[r.t][0][0]===r.m?"Modelo por identificar":"Modelo genérico"}</span>`}</div>`}).join("")}</div></section>`;
+ if(eq.length||(S_.standby||[]).length)h+=`<section class="rules"><h2>Equipo de la sucursal</h2><div class="eq">${eq.map(r=>{const c=CATALOGO[r.m];
+  return`<div class="eqi"><b>${r.tot} × ${esc(r.label)}</b>${c?`<span>${esc(c.tipo)}</span><span class="hint">${esc(c.spec)}${c.custom?" · Agregado por el equipo":""}</span>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">${c.custom?"Ficha del fabricante ↗":"Ficha oficial ↗"}</a>`:""}`:`<span class="hint">${MODELOS[r.t].length>1&&MODELOS[r.t][0][0]===r.m?"Modelo por identificar":"Modelo genérico"}</span>`}</div>`}).join("")}${(S_.standby||[]).map(([t,m,n])=>{const c=CATALOGO[m];return`<div class="eqi sb"><b>${n} × ${esc(modelName(t,m))}</b><span class="sbt">En stand by · aún sin colocar, no salen en el plot ni en el simulador</span>${c?`<span class="hint">${esc(c.spec)}</span>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">Ficha oficial ↗</a>`:""}`:""}</div>`}).join("")}</div></section>`;
  const simOpts=[...S_.escenas.map((e,i)=>["s:"+i,e.nombre+" · "+e.momento,e]),...GENERALES.map((e,i)=>["g:"+i,e.nombre+" · general",e]),...MOVS.map(m=>["m:"+m.id,"Movimiento: "+m.nombre,{mov:m.id,beats:m.beats,colores:["Ámbar","Blanco"],efecto:"fijo"}])];
  if(!simOpts.some(x=>x[0]===SIMSEL))SIMSEL=simOpts[0][0];
  const rig0=cur?rigPlot(cur):rigLinea(S_.cabezas);
