@@ -164,7 +164,7 @@ const GENERALES=[
  {nombre:"Bienvenida",momento:"Apertura",mov:"circulo",beats:16,colores:["Ámbar","Blanco"],efecto:"respira",nota:"Pista vacía. Movimiento lento sobre el piso, nada hacia el público."},
  {nombre:"Calentamiento",momento:"Warm-up",mov:"ocho",beats:16,colores:["Azul","Violeta"],efecto:"fijo",nota:"Colores fríos y velocidad baja. Deja espacio para subir después."},
  {nombre:"Subida",momento:"Build-up",mov:"tilt",beats:4,colores:["Blanco","Cian"],efecto:"pulso",nota:"Acelera a 2 tiempos en los últimos 8 compases antes del drop."},
- {nombre:"Drop",momento:"Drop",mov:"cruce",beats:2,colores:["Blanco","Rojo"],efecto:"strobe",nota:"Strobe máximo 8 compases. Después regresa a color sólido."},
+ {nombre:"Drop",momento:"Drop",mov:"cruce",beats:2,colores:["Blanco","Rojo"],efecto:"strobe",nota:"Strobe máximo 8 compases. Cegadoras solo en el golpe del drop. Después regresa a color sólido."},
  {nombre:"Respiro",momento:"Breakdown",mov:"fan",beats:16,colores:["Azul","Magenta"],efecto:"respira",nota:"Abre el fan lento. Menos movimiento, más color."},
  {nombre:"Pista llena",momento:"Hora pico",mov:"ballyhoo",beats:8,colores:["Magenta","Cian","Ámbar"],efecto:"chase",nota:"Cambia de escena cada 16 o 32 tiempos, siempre al inicio de frase."},
  {nombre:"Botella",momento:"VIP / cumpleaños",mov:"foco",beats:8,colores:["Ámbar","Magenta"],efecto:"pulso",nota:"Coordina con mesero. Foco a la mesa, nunca a la cara."},
@@ -268,10 +268,10 @@ function rigLinea(n){const fx=[];for(let i=0;i<n;i++)fx.push({p:[n>1?1.5+7*i/(n-
 function rigPlot(P){const s=12/Math.max(P.w,P.h),W=P.w*s,D=P.h*s,H=4,yT=H-.4,C=[W/2,0,D/2];
  const frame=(x,z)=>{const d=[x,W-x,z,D-z],m=d.indexOf(Math.min(...d)),fwd=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]][m];return{fwd,lat:[fwd[2],0,-fwd[0]]}};
  const fx=P.items.filter(i=>i.t==="beam").map(i=>{const x=i.x*s,z=i.y*s,f=frame(x,z),off=V3.dot(V3.sub([x,0,z],C),f.lat),half=Math.abs(f.lat[0])*W/2+Math.abs(f.lat[2])*D/2;
-  return{p:[x,yT,z],...f,k:Math.max(-1,Math.min(1,off/(half||1))),ang:Math.atan2(z-C[2],x-C[0]),s:i.s}});
+  return{p:[x,yT,z],...f,k:Math.max(-1,Math.min(1,off/(half||1))),ang:Math.atan2(z-C[2],x-C[0]),s:i.s,m:modelOf(i)}});
  fx.sort((a,b)=>a.ang-b.ang).forEach((b,i)=>b.idx=i);
- const glow=P.items.filter(i=>["flasher","blinder","blinder2"].includes(i.t)).map(i=>({p:[i.x*s,yT,i.y*s],t:i.t,s:i.s,v:(i.rot||0)%180!==0}));
- const lz=P.items.filter(i=>i.t==="laser"||i.t==="lztri").map(i=>{const x=i.x*s,z=i.y*s;return{p:[x,yT,z],...frame(x,z),n:i.t==="lztri"?6:5,s:i.s,ang:Math.atan2(z-C[2],x-C[0])}});
+ const glow=P.items.filter(i=>["flasher","blinder","blinder2"].includes(i.t)).map(i=>({p:[i.x*s,yT,i.y*s],t:i.t,s:i.s,m:modelOf(i),v:(i.rot||0)%180!==0}));
+ const lz=P.items.filter(i=>i.t==="laser"||i.t==="lztri").map(i=>{const x=i.x*s,z=i.y*s;return{p:[x,yT,z],...frame(x,z),t:i.t,n:i.t==="lztri"?6:8,s:i.s,ang:Math.atan2(z-C[2],x-C[0])}});
  lz.sort((a,b)=>a.ang-b.ang).forEach((e,i)=>e.idx=i);
  const lines=[];P.items.forEach(i=>{if(i.t==="laser"||i.t==="truss"){const L=(i.len||(i.t==="truss"?200:88))*s/2,v=(i.rot||0)%180!==0,x=i.x*s,z=i.y*s;lines.push([[v?x:x-L,yT+.05,v?z-L:z],[v?x:x+L,yT+.05,v?z+L:z],i.t])}});
  P.items.filter(i=>i.t==="lztri").forEach(i=>lines.push([[i.x*s-.08,yT,i.y*s],[i.x*s+.08,yT,i.y*s],"laser"]));
@@ -306,32 +306,42 @@ function draw3D(v,B){
   if(fx.s==="rep"){heads.push([a,"#ff4d5e",1]);return}
   let I=ef(B,fx.idx,n);if(fx.s==="int"&&Math.sin(B*7.3+fx.idx*2.1)<-.55)I=0;
   const [u,vv]=f(t,fx.idx,n,fx.k),hp=hitRoom(fx.p,aim(fx,u,vv),R),b=P(hp);heads.push([a,col,I]);if(!b||I<=0)return;
-  const len=Math.hypot(...V3.sub(hp,fx.p)),w1=Math.max(2,(.07*len+.05)*b.s),w0=Math.max(1,.05*a.s);
+  const M={beam:[.07,.5,.13,1.4,.7],spot:[.11,.42,.1,1.3,.55],wash:[.26,.2,.05,1.7,.45]}[fx.m||"beam"]||[.07,.5,.13,1.4,.7];
+  const len=Math.hypot(...V3.sub(hp,fx.p)),w1=Math.max(2,(M[0]*len+.05)*b.s),w0=Math.max(1,(fx.m==="wash"?.15:.05)*a.s);
   const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
-  const g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,rgba(col,.5*I));g.addColorStop(1,rgba(col,.13*I));
+  const g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,rgba(col,M[1]*I));g.addColorStop(1,rgba(col,M[2]*I));
   ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x+nx*w0,a.y+ny*w0);ctx.lineTo(b.x+nx*w1,b.y+ny*w1);ctx.lineTo(b.x-nx*w1,b.y-ny*w1);ctx.lineTo(a.x-nx*w0,a.y-ny*w0);ctx.closePath();ctx.fill();
-  const r=w1*1.4,rg=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,r);rg.addColorStop(0,rgba(col,.7*I));rg.addColorStop(1,rgba(col,0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(b.x,b.y,r,0,TAU);ctx.fill()});
+  const r=w1*M[3],rg=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,r);rg.addColorStop(0,rgba(col,M[4]*I));rg.addColorStop(1,rgba(col,0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(b.x,b.y,r,0,TAU);ctx.fill();
+  if(fx.m==="spot"){ctx.strokeStyle=rgba(col,.8*I);ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(b.x,b.y,w1*.9,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(b.x,b.y,w1*.45,0,TAU);ctx.stroke()}});
  /* Láseres: líneas finas por encima del público */
  const lzCols=o.colores.map(c=>c==="Blanco"||c==="Ámbar"?"#49f28a":COLORES[c]||"#49f28a"),nL=(R.lz||[]).length;
  (R.lz||[]).forEach(e=>{if(e.s==="rep")return;const a=P(e.p);if(!a)return;let I=o.efecto==="chase"?ef(B,e.idx,nL):ef(B,e.idx,nL);if(e.s==="int"&&Math.sin(B*6.1+e.idx*1.7)<-.55)I=0;if(I<=.05)return;
   const col=lzCols[e.idx%lzCols.length],spread=.35+.35*(.5-.5*C(TAU*B/8)),sweep=.45*S(TAU*B/4+e.idx*.9);
-  ctx.lineWidth=1;for(let j=0;j<e.n;j++){const u=sweep+spread*(j/(e.n-1)-.5)*2,vv=.05+.12*S(TAU*B/2+j*.7+e.idx),hp=hitRoom(e.p,aim(e,u,vv),R),b=P(hp);if(!b)continue;
-   ctx.strokeStyle=rgba(col,.75*I);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.fillStyle=rgba(col,.9*I);ctx.beginPath();ctx.arc(b.x,b.y,1.6,0,TAU);ctx.fill()}});
+  const ray=(o0,u,vv)=>{const a0=P(o0),hp=hitRoom(o0,aim(e,u,vv),R),b=P(hp);if(!a0||!b)return;ctx.strokeStyle=rgba(col,.75*I);ctx.beginPath();ctx.moveTo(a0.x,a0.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.fillStyle=rgba(col,.9*I);ctx.beginPath();ctx.arc(b.x,b.y,1.6,0,TAU);ctx.fill()};
+  ctx.lineWidth=1;
+  if(e.t==="lztri"){/* Barra de 6 láseres pequeños: 6 salidas en fila, una línea cada una, casi paralelas */
+   const vv=.06+.1*S(TAU*B/4+e.idx*.6);for(let j=0;j<6;j++)ray(V3.add(e.p,V3.mul(e.lat,(j-2.5)*.09)),sweep+(j-2.5)*.05*spread,vv)}
+  else{/* Láser de abanico: un cañón que abre muchas líneas desde un punto */
+   for(let j=0;j<e.n;j++)ray(e.p,sweep+spread*(j/(e.n-1)-.5)*2,.05+.12*S(TAU*B/2+j*.7+e.idx))}});
  ctx.globalCompositeOperation="source-over";
  /* Flashers y cegadoras: el equipo se ilumina, sin haz */
  const gI=o.efecto==="strobe"?INT.strobe(B):o.efecto==="pulso"?INT.pulso(B)*.6:o.efecto==="chase"?.15:.04;
+ /* Cegadoras: solo remates. Golpe al cerrar cada frase de 8 compases; en drops, al inicio de cada compás; con golpe, cada 2 compases */
+ const md=(x,m)=>((x%m)+m)%m,hitFrase=Math.exp(-md(B,32)*2.5);
+ const blI=Math.max(.03,o.efecto==="strobe"?Math.max(Math.exp(-md(B,4)*3.5),hitFrase):o.efecto==="pulso"?Math.max(Math.exp(-md(B,8)*3),hitFrase):hitFrase);
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
- R.glow.forEach(gl=>{const a=P(gl.p);if(!a)return;const I=gl.s==="rep"?0:gl.s==="int"&&Math.sin(B*7.7)<-.5?0:gI;
+ R.glow.forEach(gl=>{const a=P(gl.p);if(!a)return;const base=gl.t==="flasher"?gI:blI,I=gl.s==="rep"?0:gl.s==="int"&&Math.sin(B*7.7)<-.5?0:base;
   if(gl.t==="flasher"){const L=.28,p1=P(gl.v?[gl.p[0],gl.p[1],gl.p[2]-L]:[gl.p[0]-L,gl.p[1],gl.p[2]]),p2=P(gl.v?[gl.p[0],gl.p[1],gl.p[2]+L]:[gl.p[0]+L,gl.p[1],gl.p[2]]);if(!p1||!p2)return;
    const lw=Math.max(3,.12*a.s);ctx.lineCap="round";ctx.strokeStyle="#2b3150";ctx.lineWidth=lw+2;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
    ctx.strokeStyle=rgba("#f4f2ff",.12+.88*I);ctx.lineWidth=lw;ctx.stroke();ctx.lineCap="butt";
    if(I>.3){ctx.globalCompositeOperation="lighter";const rg=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,lw*4);rg.addColorStop(0,rgba("#f4f2ff",.35*I));rg.addColorStop(1,rgba("#f4f2ff",0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(a.x,a.y,lw*4,0,TAU);ctx.fill();ctx.globalCompositeOperation="source-over"}
    return}
-  const sz=Math.max(10,(gl.t==="blinder2"?.42:.38)*a.s),x=a.x-sz/2,y=a.y-sz/2;
-  ctx.fillStyle="#1d2238";rr(x,y,sz,sz,sz*.12);ctx.fill();ctx.strokeStyle="#3a4266";ctx.lineWidth=1;ctx.stroke();
-  const lamp=rgba("#ffb347",.18+.82*I),q=sz/4;
-  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([i,j])=>{const cx=a.x+i*q,cy=a.y+j*q;ctx.fillStyle=lamp;
-   if(gl.t==="blinder2"){ctx.fillRect(cx-q*.8,cy-q*.8,q*1.6,q*1.6)}else{ctx.beginPath();ctx.arc(cx,cy,q*.8,0,TAU);ctx.fill()}});
+  const sz=Math.max(10,(gl.t==="blinder2"?.42:.38)*a.s),wide=gl.m==="2f"||gl.m==="8f",pw=wide?sz*1.4:sz,ph=wide?sz*.7:sz,x=a.x-pw/2,y=a.y-ph/2;
+  ctx.fillStyle="#1d2238";rr(x,y,pw,ph,sz*.1);ctx.fill();ctx.strokeStyle="#3a4266";ctx.lineWidth=1;ctx.stroke();
+  const lamp=rgba("#ffb347",.18+.82*I);ctx.fillStyle=lamp;
+  if(gl.m==="matriz"){const q=sz/3;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)ctx.fillRect(a.x+i*q-q*.38,a.y+j*q-q*.38,q*.76,q*.76)}
+  else{const pts=gl.m==="2f"?[[-.25,0],[.25,0]]:gl.m==="8f"?[-.375,-.125,.125,.375].flatMap(i=>[[i,-.2],[i,.2]]):[[-.25,-.25],[.25,-.25],[-.25,.25],[.25,.25]],r=gl.m==="2f"?ph*.32:gl.m==="8f"?ph*.17:sz*.2;
+   pts.forEach(([i,j])=>{ctx.beginPath();ctx.arc(a.x+i*pw,a.y+j*(gl.m==="8f"?ph*1.6:ph),r,0,TAU);ctx.fill()})}
   if(I>.3){ctx.globalCompositeOperation="lighter";const rg=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,sz*1.3);rg.addColorStop(0,rgba("#ffb347",.35*I));rg.addColorStop(1,rgba("#ffb347",0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(a.x,a.y,sz*1.3,0,TAU);ctx.fill();ctx.globalCompositeOperation="source-over"}});
  heads.forEach(([a,col,I])=>{ctx.fillStyle="#2b3150";ctx.beginPath();ctx.arc(a.x,a.y,Math.max(2.5,4*sc),0,TAU);ctx.fill();ctx.fillStyle=rgba(col,.3+.7*I);ctx.beginPath();ctx.arc(a.x,a.y,Math.max(1.5,2.4*sc),0,TAU);ctx.fill()});
  ctx.textAlign="left";ctx.fillStyle="#8c93ae";ctx.fillText(mode==="top"?"Vista superior":"3D · arrastra para girar",8,h-8);
@@ -439,6 +449,7 @@ function render(){
 <li>Nunca a los ojos. P3 (Público) siempre por encima de las cabezas.</li>
 <li>Cambia de movimiento al inicio de frase: cada 8, 16 o 32 tiempos.</li>
 <li>Strobe máximo 8 compases seguidos.</li>
+<li>Las cegadoras (blinders) son solo para remates: el golpe del drop, el cierre de frase o el final de una canción. Nunca encendidas fijas.</li>
 <li>Sin luz directa a la cara del DJ.</li>
 <li>En breakdown, menos movimiento y más color.</li>
 <li>La velocidad sigue al BPM: ciclos de 2, 4, 8 o 16 tiempos, nunca al azar.</li></ol></section>`;
@@ -470,8 +481,18 @@ playEl.onclick=()=>{playing=!playing;setPlay()};setPlay();
 /* ===== EDITOR DE PLOTS ===== */
 const ETYPES=["beam","flasher","blinder","blinder2","laser","lztri","truss","zona","texto"];
 const FIXT=["beam","flasher","blinder","blinder2","laser","lztri"];
-const ENOM={beam:"Beam",flasher:"Flasher",blinder:"Cegadora",blinder2:"Cegadora mod. 2",laser:"Barra láser",lztri:"Láser triángulo",truss:"Truss",zona:"Zona",texto:"Texto"};
-const ENOMP={beam:"Beams",flasher:"Flashers",blinder:"Cegadoras",blinder2:"Cegadoras mod. 2",laser:"Barras láser",lztri:"Láseres triángulo"};
+const ENOM={beam:"Beam",flasher:"Flasher",blinder:"Cegadora",blinder2:"Cegadora mod. 2",laser:"Láser de abanico",lztri:"Barra de 6 láseres",truss:"Truss",zona:"Zona",texto:"Texto"};
+const ENOMP={beam:"Beams",flasher:"Flashers",blinder:"Cegadoras",blinder2:"Cegadoras mod. 2",laser:"Láseres de abanico",lztri:"Barras de 6 láseres"};
+/* Modelos por tipo de equipo (el primero es el predeterminado) */
+const MODELOS={beam:[["beam","Beam"],["spot","Spot"],["wash","Wash"]],flasher:[["barra","Flasher de barra"],["strobe","Strobe LED"]],
+ blinder:[["4f","Cegadora 4 focos"],["2f","Cegadora 2 focos"]],blinder2:[["matriz","Cegadora matriz"],["8f","Cegadora 8 focos"]],
+ laser:[["abanico","Láser de abanico"]],lztri:[["barra6","Barra de 6 láseres"]]};
+const modelOf=it=>{const L=MODELOS[it.t];if(!L)return null;return L.some(x=>x[0]===it.m)?it.m:L[0][0]};
+const modelName=(t,m)=>{const L=MODELOS[t];return(L.find(x=>x[0]===m)||L[0])[1]};
+function countRows(P){const m=new Map();P.items.forEach(i=>{if(!FIXT.includes(i.t))return;const md=modelOf(i),k=i.t+"|"+md;let r=m.get(k);
+ if(!r){r={t:i.t,label:MODELOS[i.t].length>1?modelName(i.t,md):ENOMP[i.t],tot:0,ok:0,int:0,rep:0};m.set(k,r)}r.tot++;r[i.s]++});
+ return[...m.values()].sort((a,b)=>FIXT.indexOf(a.t)-FIXT.indexOf(b.t))}
+const countTable=rows=>`<div class="tblw"><table><thead><tr><th>Equipo</th><th>Total</th><th>Funciona</th><th>Interm.</th><th>Reparación</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.label)}</td><td>${r.tot}</td><td style="color:${ST.ok.c}">${r.ok}</td><td style="color:${ST.int.c}">${r.int||"–"}</td><td style="color:${ST.rep.c}">${r.rep||"–"}</td></tr>`).join("")}</tbody></table></div>`;
 const THEMES={
  dark:{bg:"#080a12",g1:"#121729",g2:"#1d2340",fill:"#141829",st:{ok:"#d9dcf0",int:"#ffb547",rep:"#ff4d5e"},laser:"#3fe0ff",truss:"#59618a",txt:"#6c7396",zona:"#ffb547",sel:"#ffb547",font:"Big Shoulders Display, Arial Narrow, sans-serif"},
  print:{bg:"#ffffff",g1:"#e6ecff",g2:"#c3cff5",fill:"#ffffff",st:{ok:"#1d1d1d",int:"#e08a00",rep:"#d62839"},laser:"#0a8fb5",truss:"#8a8a8a",txt:"#555555",zona:"#c77700",sel:"#000000",font:"Arial, Helvetica, sans-serif"}
@@ -484,10 +505,13 @@ const ROTABLE=["flasher","laser","truss","lztri"];
 function itemSVG(it,C){
  const x=it.x,y=it.y,c=C.st[it.s]||C.st.ok,r=it.rot||0,v=r%180!==0;
  switch(it.t){
-  case "beam":return`<circle cx="${x}" cy="${y}" r="15" fill="${C.fill}" stroke="${c}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`;
-  case "flasher":{const w=v?14:30,h=v?30:14;return`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2"/>`}
-  case "blinder":return`<rect x="${x-15}" y="${y-15}" width="30" height="30" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[[-6,-6],[6,-6],[-6,6],[6,6]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="4" fill="${c}" fill-opacity=".7"/>`).join("");
-  case "blinder2":return`<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/><path d="M${x} ${y-17}V${y+17}M${x-17} ${y}H${x+17}" stroke="${c}" stroke-opacity=".6"/>`;
+  case "beam":{const m=modelOf(it);return m==="wash"?`<circle cx="${x}" cy="${y}" r="15" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-width="3"/>`:
+   `<circle cx="${x}" cy="${y}" r="15" fill="${C.fill}" stroke="${c}" stroke-width="3"/>${m==="spot"?`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="${c}" stroke-width="1.5"/>`:""}<circle cx="${x}" cy="${y}" r="${m==="spot"?3.5:5}" fill="${c}"/>`}
+  case "flasher":{if(modelOf(it)==="strobe")return`<rect x="${x-11}" y="${y-11}" width="22" height="22" rx="2" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-width="2"/><path d="M${x-6} ${y-5}L${x+2} ${y}L${x-2} ${y}L${x+6} ${y+5}" fill="none" stroke="${c}" stroke-width="1.5"/>`;
+   const w=v?14:30,h=v?30:14;return`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2"/>`}
+  case "blinder":{const two=modelOf(it)==="2f";return`<rect x="${x-15}" y="${y-(two?10:15)}" width="30" height="${two?20:30}" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+(two?[[-6,0],[6,0]]:[[-6,-6],[6,-6],[-6,6],[6,6]]).map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="${two?5:4}" fill="${c}" fill-opacity=".7"/>`).join("")}
+  case "blinder2":{if(modelOf(it)==="8f")return`<rect x="${x-20}" y="${y-11}" width="40" height="22" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[-12,-4,4,12].flatMap(a=>[-5,5].map(b=>`<circle cx="${x+a}" cy="${y+b}" r="3" fill="${c}" fill-opacity=".7"/>`)).join("");
+   return`<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/><path d="M${x-5.7} ${y-17}V${y+17}M${x+5.7} ${y-17}V${y+17}M${x-17} ${y-5.7}H${x+17}M${x-17} ${y+5.7}H${x+17}" stroke="${c}" stroke-opacity=".6"/>`}
   case "laser":{const L=(it.len||88)/2,col=it.s!=="ok"?c:C.laser;return`<line x1="${v?x:x-L}" y1="${v?y-L:y}" x2="${v?x:x+L}" y2="${v?y+L:y}" stroke="${col}" stroke-width="6" stroke-linecap="round"/>`}
   case "lztri":{const col=it.s!=="ok"?c:C.laser;return`<path d="M0 -9L8 7L-8 7Z" transform="translate(${x} ${y}) rotate(${r})" fill="${col}"/>`}
   case "truss":{const L=(it.len||200)/2;return v?`<rect x="${x-6}" y="${y-L}" width="12" height="${2*L}" fill="none" stroke="${C.truss}" stroke-width="2"/>`:`<rect x="${x-L}" y="${y-6}" width="${2*L}" height="12" fill="none" stroke="${C.truss}" stroke-width="2"/>`}
@@ -505,6 +529,7 @@ function clean(it){
  if(!it||!ETYPES.includes(it.t))return null;
  const n=(v,d)=>Number.isFinite(+v)?+v:d,o={id:String(it.id||"").replace(/[^a-z0-9]/gi,"").slice(0,16)||uid(),t:it.t,x:n(it.x,0),y:n(it.y,0),s:["ok","int","rep"].includes(it.s)?it.s:"ok",rot:n(it.rot,0)};
  if(it.len!=null)o.len=Math.max(10,n(it.len,88));if(it.w!=null)o.w=Math.max(20,n(it.w,160));if(it.h!=null)o.h=Math.max(20,n(it.h,100));
+ if(MODELOS[it.t]&&MODELOS[it.t].some(x=>x[0]===it.m))o.m=it.m;
  if(it.label!=null)o.label=String(it.label).slice(0,40);if(it.size!=null)o.size=Math.max(8,Math.min(120,n(it.size,36)));
  return o;
 }
@@ -643,6 +668,7 @@ function renderProps(){const el=$("#ed-props");if(!el)return;const s=selItems();
  if(!s.length){el.innerHTML=`<p class="hint" style="margin:0">Nada seleccionado. Usa Seleccionar y haz clic en un equipo, o arrastra para elegir varios.</p>`;return}
  const tipos=[...new Set(s.map(i=>ENOM[i.t]))].join(", "),one=s.length===1?s[0]:null,fx=s.some(i=>FIXT.includes(i.t));
  let h=`<p style="margin:0;font-size:13px">${s.length} seleccionado${s.length>1?"s":""} <span class="hint">· ${esc(tipos)}</span></p>`;
+ const t0=s[0].t;if(s.every(i=>i.t===t0)&&MODELOS[t0]&&MODELOS[t0].length>1)h+=`<label class="f" for="ed-model">Modelo<select id="ed-model">${MODELOS[t0].map(([id,n])=>`<option value="${id}"${modelOf(s[0])===id?" selected":""}>${n}</option>`).join("")}</select></label>`;
  if(fx)h+=`<div class="row2">${Object.entries(ST).map(([k,v])=>`<button class="btn" type="button" data-st="${k}" style="border-color:${v.c};color:${v.c}">${v.l}</button>`).join("")}</div>`;
  if(one&&(one.t==="laser"||one.t==="truss"))h+=`<label class="f" for="ed-len">Largo<input id="ed-len" type="number" min="10" max="2000" step="10" value="${one.len}"></label>`;
  if(one&&one.t==="zona")h+=`<div class="row2"><label class="f" for="ed-w" style="flex:1">Ancho<input id="ed-w" type="number" min="20" step="10" value="${one.w}"></label><label class="f" for="ed-h" style="flex:1">Alto<input id="ed-h" type="number" min="20" step="10" value="${one.h}"></label></div>`;
@@ -650,14 +676,15 @@ function renderProps(){const el=$("#ed-props");if(!el)return;const s=selItems();
  if(one&&one.t==="texto")h+=`<label class="f" for="ed-tsize">Tamaño<input id="ed-tsize" type="number" min="8" max="120" value="${one.size}"></label>`;
  h+=`<button class="btn" type="button" id="ed-del" style="color:#ff9aa5">Eliminar</button>`;
  el.innerHTML=h;
+ const ms=el.querySelector("#ed-model");if(ms)ms.onchange=()=>{pushUndo();s.forEach(i=>i.m=ms.value);changed()};
  el.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{pushUndo();s.filter(i=>FIXT.includes(i.t)).forEach(i=>i.s=b.dataset.st);changed()});
  const bind=(id,key,num)=>{const inp=el.querySelector("#"+id);if(inp)inp.onchange=()=>{pushUndo();const c=clean({...one,[key]:num?+inp.value:inp.value});Object.assign(one,c);changed()}};
  bind("ed-len","len",1);bind("ed-w","w",1);bind("ed-h","h",1);bind("ed-label","label",0);bind("ed-tsize","size",1);
  el.querySelector("#ed-del").onclick=delSel;
 }
 function counts(P){const o={};P.items.forEach(i=>{if(!FIXT.includes(i.t))return;const c=o[i.t]||(o[i.t]={tot:0,ok:0,int:0,rep:0});c.tot++;c[i.s]++});return o}
-function renderCount(){const el=$("#ed-count");if(!el)return;const c=counts(ED),k=FIXT.filter(t=>c[t]);
- el.innerHTML=k.length?`<div class="tblw"><table><thead><tr><th>Equipo</th><th>Total</th><th>OK</th><th>Int.</th><th>Rep.</th></tr></thead><tbody>${k.map(t=>`<tr><td>${ENOMP[t]}</td><td>${c[t].tot}</td><td style="color:${ST.ok.c}">${c[t].ok}</td><td style="color:${ST.int.c}">${c[t].int||"–"}</td><td style="color:${ST.rep.c}">${c[t].rep||"–"}</td></tr>`).join("")}</tbody></table></div>`:`<p class="hint" style="margin:0">Aún no hay equipos en el lienzo.</p>`}
+function renderCount(){const el=$("#ed-count");if(!el)return;const r=countRows(ED);
+ el.innerHTML=r.length?countTable(r):`<p class="hint" style="margin:0">Aún no hay equipos en el lienzo.</p>`}
 function renderSaved(){const el=$("#ed-saved");if(!el)return;
  if(SAVED===null){el.innerHTML=`<p class="hint" style="margin:0">${savedErr||"Cargando plots guardados…"}</p>`;return}
  if(!SAVED.length){el.innerHTML=`<p class="hint" style="margin:0">Todavía no hay plots guardados. Dibuja uno y presiona Guardar.</p>`;return}
@@ -704,7 +731,7 @@ async function exportPDF(){
   doc.text([nombre,S?S.nombre:"",ED.autor?"Dibujado por "+ED.autor:"",new Date().toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"})].filter(Boolean).join("   ·   "),12,21);
   const mw=192,mh=172,k=Math.min(mw/ED.w,mh/ED.h),iw=ED.w*k,ih=ED.h*k;
   doc.addImage(png,"PNG",12,27,iw,ih);doc.setDrawColor(190,190,190);doc.rect(12,27,iw,ih);
-  let x0=214,y=32;const T=THEMES.print,c=counts(ED);
+  let x0=214,y=32;const T=THEMES.print,rows=countRows(ED);
   doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(20,20,20);doc.text("Simbología",x0,y);y+=7;
   doc.setFont("helvetica","normal");doc.setFontSize(9.5);
   const present=ETYPES.filter(t=>t!=="zona"&&t!=="texto"&&ED.items.some(i=>i.t===t));
@@ -720,7 +747,7 @@ async function exportPDF(){
   y+=3;doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("Estado",x0,y);y+=7;doc.setFont("helvetica","normal");doc.setFontSize(9.5);
   [["ok","Funciona"],["int","Intermitente"],["rep","En reparación"]].forEach(([k2,l])=>{doc.setFillColor(...rgb(T.st[k2]));doc.circle(x0+4,y-1.2,1.6,"F");doc.setTextColor(40,40,40);doc.text(l,x0+11,y);y+=6});
   y+=4;doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("Equipo",x0,y);y+=7;
-  FIXT.filter(t=>c[t]).forEach(t=>{const q=c[t];doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(30,30,30);doc.text(`${ENOMP[t]}: ${q.tot}`,x0,y);y+=4.5;
+  rows.forEach(q=>{doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(30,30,30);doc.text(`${q.label}: ${q.tot}`,x0,y);y+=4.5;
    doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(110,110,110);doc.text(`${q.ok} funcionan · ${q.int} intermitentes · ${q.rep} en reparación`,x0,y);y+=6.5});
   doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text("Manual de Movimientos LJ",12,204);
   const slug=nombre.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"plot";
@@ -745,11 +772,11 @@ async function downloadFile(P){if(!DL)return"La descarga de archivos no está di
 let SUCPLOTS=null,impMsg="",clearAsk=false,SIMSEL="",SIMCAM=null;
 function sanitizePlot(d){return{nombre:String(d.nombre||"").slice(0,60),autor:String(d.autor||"").slice(0,40),w:clampSize(d.w,880),h:clampSize(d.h,560),items:(Array.isArray(d.items)?d.items:[]).slice(0,2000).map(clean).filter(Boolean),updatedAt:+d.updatedAt||0}}
 function plotDataHTML(d,S_){
- const c=counts(d),k=FIXT.filter(t=>c[t]),f=d.updatedAt?new Date(d.updatedAt).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"}):"";
+ const rows=countRows(d),f=d.updatedAt?new Date(d.updatedAt).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"}):"";
  return`<section class="plot"><div class="psvg"><svg viewBox="0 0 ${d.w} ${d.h}" role="img" aria-label="Plot de luces de ${esc(S_.venue||S_.nombre)}, vista desde arriba">${plotInner({...d,sel:new Set(),sym:"none"},"dark",false)}</svg></div>
 <div class="pinfo"><h2>Plot de luces</h2><p class="lead">Importado${d.nombre?": "+esc(d.nombre):""}${d.autor?" · dibujado por "+esc(d.autor):""}${f?" · "+f:""}. Vista desde arriba.</p>
 <div class="legend">${Object.values(ST).map(s=>`<span><i style="border-color:${s.c}"></i>${s.l}</span>`).join("")}<span><i class="lz"></i>Láser</span></div>
-${k.length?`<div class="tblw"><table><thead><tr><th>Equipo</th><th>Total</th><th>Funciona</th><th>Interm.</th><th>Reparación</th></tr></thead><tbody>${k.map(t=>`<tr><td>${ENOMP[t]}</td><td>${c[t].tot}</td><td style="color:${ST.ok.c}">${c[t].ok}</td><td style="color:${ST.int.c}">${c[t].int||"–"}</td><td style="color:${ST.rep.c}">${c[t].rep||"–"}</td></tr>`).join("")}</tbody></table></div>`:""}</div></section>`}
+${rows.length?countTable(rows):""}</div></section>`}
 function currentSucPlot(S_){const imp=SUCPLOTS&&SUCPLOTS[S_.id];if(imp)return{...imp,sucursal:S_.id};if(S_.plot){const t=fromSuc(S_);return{...t,nombre:"Plot "+S_.nombre,autor:S_.plot.autor||"",sucursal:S_.id}}return null}
 function renderSucPlot(){
  const el=$("#suc-plot");if(!el)return;const S_=SUCURSALES.find(s=>s.id===suc);if(!S_)return;
@@ -761,7 +788,7 @@ function renderSucPlot(){
   <select id="sim-esc" aria-label="Escena a simular" style="max-width:260px">${simOpts.map(x=>`<option value="${x[0]}"${x[0]===SIMSEL?" selected":""}>${esc(x[1])}</option>`).join("")}</select>
   <button class="btn" type="button" data-cam="3d">3D</button><button class="btn" type="button" data-cam="top">Arriba</button><button class="btn" type="button" data-cam="pista">Nivel de pista</button></div></div>
   <canvas id="sim-cv"></canvas>
-  <p class="hint" style="margin:0">${cur?"Usa el plot de esta sucursal.":"Esta sucursal aún no tiene plot: se muestra un truss genérico."} Arrastra para girar y usa la rueda para acercar. Los equipos en reparación no encienden y los intermitentes parpadean.</p></section>`;
+  <p class="hint" style="margin:0">${cur?"Usa el plot de esta sucursal.":"Esta sucursal aún no tiene plot: se muestra un truss genérico."} Arrastra para girar y usa la rueda para acercar. Los equipos en reparación no encienden y los intermitentes parpadean. Las cegadoras solo disparan en remates: al cerrar cada frase de 8 compases y, en drops, al inicio de cada compás.</p></section>`;
  const opts=(SAVED||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.nombre||"Plot sin nombre")}${d.sucursal===S_.id?" · esta sucursal":""}</option>`).join("");
  h+=`<section class="rules" style="display:flex;flex-direction:column;gap:12px"><div><h2>Importar plot</h2><p class="lead">Carga el archivo .ljplot.json que sale de la pestaña Crear plot, o elige uno de los plots guardados. ${LOCAL_MODE?"Reemplaza el plot que se muestra arriba en este dispositivo.":"Reemplaza el plot que se muestra arriba para todos en "+esc(S_.nombre)+"."}</p></div>
  ${DB?`<div class="row2"><button class="btn pri" type="button" id="imp-filebtn">Importar archivo…</button><input id="imp-file" type="file" accept=".json,application/json" hidden>
