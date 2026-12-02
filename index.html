@@ -1,0 +1,761 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>Manual de Movimientos LJ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: escenario oscuro (un solo tema a propósito); barra fija con sucursal y BPM; pestañas; rejilla de fichas con diagramas animados */
+:root{
+  color-scheme:dark;
+  --bg:#0c0e18; --panel:#141829; --panel2:#1b2036; --line:#272e48;
+  --fg:#e9ebf4; --muted:#8c93ae; --accent:#ffb547; --accent-ink:#1a1206;
+  --f-display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --f-body:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:12px}
+.brand{display:flex;flex-direction:column;line-height:1;margin-right:auto}
+.brand b{font-family:var(--f-display);font-weight:800;font-size:26px;letter-spacing:.04em;text-transform:uppercase}
+.brand b span{color:var(--accent)}
+.brand small{font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:4px}
+.ctl{display:flex;align-items:center;gap:8px;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+select,button{font:inherit;color:var(--fg)}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-family:var(--f-body);font-size:14px;max-width:220px}
+input[type=range]{accent-color:var(--accent);width:110px}
+.bpmv{color:var(--fg);min-width:3ch;font-variant-numeric:tabular-nums}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-family:var(--f-mono);font-size:12px}
+.btn:hover{border-color:var(--muted)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;color:var(--muted);font-weight:700;font-size:14px;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--fg);border-color:var(--accent)}
+main{padding-block:28px 64px;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.03em;text-wrap:balance;margin:0;line-height:1.05}
+h1{font-size:clamp(34px,6vw,54px);font-weight:800}
+h2{font-size:30px;font-weight:800}
+h3{font-size:24px;font-weight:600}
+.lead{color:var(--muted);max-width:65ch;margin:8px 0 0}
+.picker{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pbtn{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.pbtn:hover{border-color:var(--accent)}
+.pbtn b{font-family:var(--f-display);font-size:22px;text-transform:uppercase;letter-spacing:.03em}
+.pbtn span{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card canvas{display:block;width:100%;aspect-ratio:16/10;background:#080a12;max-width:100%}
+.cbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.chead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.code{font-family:var(--f-mono);font-size:11px;font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:4px;padding:2px 6px;letter-spacing:.05em}
+.moment{font-family:var(--f-mono);font-size:11px;color:var(--accent);letter-spacing:.12em;text-transform:uppercase}
+.alias{color:var(--muted);font-size:13px}
+.desc{margin:0;color:var(--fg)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:13.5px}
+dt{font-family:var(--f-mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding-top:2px}
+dd{margin:0;min-width:0}
+.sw{display:inline-flex;align-items:center;gap:5px;margin-right:10px;white-space:nowrap}
+.sw i{width:11px;height:11px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
+.warn{color:#ff9aa5}
+.rules{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.rules ol{margin:12px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:80ch}
+.note{font-family:var(--f-mono);font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:10px 12px}
+.howto{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:13px;color:var(--muted)}
+.howto b{color:var(--fg)}
+.plot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;align-items:start}
+.psvg{background:#080a12;border-radius:8px;min-width:0}
+.psvg svg{display:block;width:100%;height:auto;max-height:80vh}
+.pinfo{display:flex;flex-direction:column;gap:14px;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;border:3px solid;display:inline-block}
+.legend i.lz{border:0;border-radius:2px;height:4px;width:18px;background:#3fe0ff}
+.tblw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;text-align:left;font-weight:400}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line)}
+td:not(:first-child),th:not(:first-child){text-align:right}
+@media (max-width:760px){.plot{grid-template-columns:1fr}}
+.ed{display:grid;grid-template-columns:210px minmax(0,1fr) 270px;gap:16px;align-items:start}
+.edside{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.edside h4{margin:6px 0 0;font-family:var(--f-mono);font-size:11px;font-weight:400;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.tools,.tools2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tool{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer;font-size:12.5px;text-align:left;min-width:0}
+.tool svg{width:22px;height:22px;flex:none}
+.tool[aria-pressed=true]{border-color:var(--accent);background:rgba(255,181,71,.12)}
+.tools2 .btn{font-size:11.5px;padding:6px 8px;text-align:left}
+.edmain{display:flex;flex-direction:column;gap:10px;min-width:0}
+.edbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.edc{background:#080a12;border:1px solid var(--line);border-radius:10px;overflow:auto}
+#ed-svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+.edside input[type=text],.edside input[type=number],.edside select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--fg);font:inherit;font-size:13.5px;max-width:none}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.row2{display:flex;gap:6px;flex-wrap:wrap}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.saved{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
+.sv{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.sv b{font-size:13.5px}.sv span{font-size:11.5px;color:var(--muted);font-family:var(--f-mono)}
+.msg{font-size:12.5px;color:var(--accent);min-height:1.2em}
+.hint{font-size:12px;color:var(--muted)}
+.edside table{font-size:12.5px}
+@media (max-width:1100px){.ed{grid-template-columns:minmax(0,1fr) 270px}.ed>.edside:first-child{grid-column:1/-1}}
+@media (max-width:760px){.ed{grid-template-columns:1fr}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}input[type=range]{width:80px}.brand b{font-size:22px}}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand"><b>Light <span>Jockeys</span></b><small>Manual de movimientos</small></div>
+      <label class="ctl" for="sel-sucursal">Sucursal
+        <select id="sel-sucursal"><option value="">Elige…</option></select>
+      </label>
+      <label class="ctl" for="bpm">BPM <input id="bpm" type="range" min="90" max="150" value="124"><span class="bpmv" id="bpmv">124</span></label>
+      <button class="btn" id="play" type="button" aria-pressed="false">Pausa</button>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" id="t-mov" data-v="mov" aria-selected="true">Movimientos básicos</button>
+      <button class="tab" role="tab" id="t-gen" data-v="gen" aria-selected="false">Escenas generales</button>
+      <button class="tab" role="tab" id="t-suc" data-v="suc" aria-selected="false">Escenas de mi sucursal</button>
+      <button class="tab" role="tab" id="t-plot" data-v="plot" aria-selected="false">Crear plot</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="main"></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+/* ===== DATOS EDITABLES ===== */
+const COLORES={"Ámbar":"#ffb547","Blanco":"#f2f0ff","Rojo":"#ff4d5e","Azul":"#4d7cff","Cian":"#3fe0ff","Magenta":"#ff4fd8","Verde":"#49f28a","Violeta":"#9b6bff","Naranja":"#ff8a3d"};
+
+const MOVS=[
+ {id:"tilt",cod:"M-01",nombre:"Tilt",alias:"Sube y baja",beats:4,desc:"Todas las cabezas suben y bajan juntas, del piso hacia el frente.",cuando:"Build-up y frases marcadas. Lleva el ritmo sin distraer.",evitar:"Subir hasta la altura de los ojos del público."},
+ {id:"pan",cod:"M-02",nombre:"Pan",alias:"Lado a lado",beats:4,desc:"Barrido horizontal sincronizado de izquierda a derecha.",cuando:"Ritmos latinos, reggaetón, grooves de 4/4 constantes.",evitar:"Barridos tan rápidos que los haces se vean cortados."},
+ {id:"circulo",cod:"M-03",nombre:"Círculo",alias:"Rueda",beats:8,desc:"Cada cabeza dibuja un círculo en la pista, todas en fase.",cuando:"Apertura y warm-up. Lento y amplio llena la pista vacía.",evitar:"Círculos chicos y rápidos: se ven como temblor."},
+ {id:"ocho",cod:"M-04",nombre:"Figura 8",alias:"Infinito",beats:8,desc:"Recorrido en forma de 8 acostado. Más orgánico que el círculo.",cuando:"Warm-up y canciones melódicas.",evitar:"Mezclarlo con círculo en el mismo grupo de cabezas."},
+ {id:"fan",cod:"M-05",nombre:"Fan",alias:"Abanico: abrir y cerrar",beats:8,desc:"Los haces se juntan al centro y se abren hacia los lados.",cuando:"Breakdown (abrir lento) y entrada al drop (cerrar).",evitar:"Abrir tanto que los extremos peguen en paredes o en la cara."},
+ {id:"cruce",cod:"M-06",nombre:"Cruce",alias:"X",beats:4,desc:"Los lados se cruzan por el centro e intercambian posición.",cuando:"Drop y momentos de energía alta.",evitar:"Usarlo toda la noche: pierde impacto."},
+ {id:"ola",cod:"M-07",nombre:"Ola",alias:"Wave",beats:4,desc:"El tilt viaja de una cabeza a la siguiente, como ola de estadio.",cuando:"Pico de la noche, drops y transiciones.",evitar:"Olas con menos de 4 cabezas: no se lee el efecto."},
+ {id:"ballyhoo",cod:"M-08",nombre:"Ballyhoo",alias:"Barrido amplio libre",beats:8,desc:"Cada cabeza hace un barrido grande y distinto. Caos controlado.",cuando:"Hora pico, pista llena, finales de canción.",evitar:"Usarlo en pista vacía o en breakdowns."},
+ {id:"foco",cod:"M-09",nombre:"Foco",alias:"Convergencia",beats:8,desc:"Todas las cabezas apuntan al mismo punto, que se mueve despacio.",cuando:"Botella, cumpleaños, anuncios, momento VIP.",evitar:"Dejar el punto fijo en la cara de alguien."},
+ {id:"posiciones",cod:"P-00",nombre:"Posiciones de referencia",alias:"P1 Pista · P2 DJ · P3 Público · P4 Techo",beats:16,desc:"Las cuatro posiciones fijas oficiales. Todos las nombran igual.",cuando:"Base para armar escenas y para cambios rápidos.",evitar:"P3 siempre por encima de las cabezas, nunca a los ojos."}
+];
+
+const GENERALES=[
+ {nombre:"Bienvenida",momento:"Apertura",mov:"circulo",beats:16,colores:["Ámbar","Blanco"],efecto:"respira",nota:"Pista vacía. Movimiento lento sobre el piso, nada hacia el público."},
+ {nombre:"Calentamiento",momento:"Warm-up",mov:"ocho",beats:16,colores:["Azul","Violeta"],efecto:"fijo",nota:"Colores fríos y velocidad baja. Deja espacio para subir después."},
+ {nombre:"Subida",momento:"Build-up",mov:"tilt",beats:4,colores:["Blanco","Cian"],efecto:"pulso",nota:"Acelera a 2 tiempos en los últimos 8 compases antes del drop."},
+ {nombre:"Drop",momento:"Drop",mov:"cruce",beats:2,colores:["Blanco","Rojo"],efecto:"strobe",nota:"Strobe máximo 8 compases. Después regresa a color sólido."},
+ {nombre:"Respiro",momento:"Breakdown",mov:"fan",beats:16,colores:["Azul","Magenta"],efecto:"respira",nota:"Abre el fan lento. Menos movimiento, más color."},
+ {nombre:"Pista llena",momento:"Hora pico",mov:"ballyhoo",beats:8,colores:["Magenta","Cian","Ámbar"],efecto:"chase",nota:"Cambia de escena cada 16 o 32 tiempos, siempre al inicio de frase."},
+ {nombre:"Botella",momento:"VIP / cumpleaños",mov:"foco",beats:8,colores:["Ámbar","Magenta"],efecto:"pulso",nota:"Coordina con mesero. Foco a la mesa, nunca a la cara."},
+ {nombre:"Last call",momento:"Cierre",mov:"tilt",beats:16,colores:["Ámbar","Blanco"],efecto:"fijo",nota:"Baja velocidad. Al final todas a P4 Techo y sube luz de salida."}
+];
+
+/* Sucursales. Las marcadas ejemplo:true son de muestra. */
+const fila=(x1,y1,x2,y2,n)=>Array.from({length:n},(_,i)=>[Math.round(x1+(x2-x1)*i/(n-1)),Math.round(y1+(y2-y1)*i/(n-1))]);
+const SUCURSALES=[
+ {id:"pdc",nombre:"Playa del Carmen",venue:"Mezontle PDC",cabezas:8,equipo:"19 beams 8R · 19 flashers 100 · 4 blinders · 20 barras láser RGB",
+  plot:{autor:"LD Khaoz",vflash:[120,790],textos:[[450,430,"PISTA",1],[577,1048,"TRUSS FRONTAL"]],
+   beam:[[185,72,"rep"],[357,72,"ok"],[517,72,"ok"],[705,72,"rep"],[130,390,"int"],[127,655,"ok"],[777,112,"ok"],[777,245,"ok"],[777,385,"ok"],[777,515,"ok"],[777,650,"ok"],[188,790,"ok"],[360,790,"int"],[520,790,"ok"],[707,790,"rep"],[400,968,"int"],[528,968,"ok"],[658,968,"ok"],[780,968,"ok"]],
+   flasher:[[185,37,"ok"],[357,37,"rep"],[517,37,"rep"],[708,37,"ok"],[89,125,"ok"],[89,248,"ok"],[87,390,"rep"],[87,520,"rep"],[87,655,"ok"],[89,780,"rep"],[811,112,"rep"],[811,245,"ok"],[811,385,"ok"],[811,515,"ok"],[811,650,"rep"],[188,827,"rep"],[362,827,"ok"],[522,827,"ok"],[708,827,"rep"]],
+   blinder:[[401,930,"ok"],[528,930,"ok"],[659,930,"rep"],[780,930,"rep"]],
+   laser:[[230,63,318,63],[395,63,483,63],[570,63,660,63],[135,140,135,230],[135,275,135,365],[135,410,135,500],[135,545,135,625],[135,680,135,765],[792,140,792,225],[792,270,792,360],[792,405,792,495],[792,540,792,625],[792,675,792,760],[232,780,320,780],[397,780,485,780],[572,780,660,780],[342,1017,430,1017],[470,1017,560,1017],[600,1017,688,1017],[723,1017,812,1017]]},
+  avisos:["El truss izquierdo solo tiene 2 beams (uno intermitente) contra 5 del derecho. En cruces y olas compensa ese lado con láseres y flashers.","El truss superior tiene 2 de 4 beams en reparación: no armes escenas que dependan de esa línea.","No uses equipos intermitentes (ámbar en el plot) como protagonistas de un drop o un momento VIP.","Blinders: solo funcionan los 2 de la izquierda del truss frontal."],
+  escenas:[
+  {nombre:"Jaula",momento:"Build-up",mov:"tilt",beats:8,colores:["Blanco"],efecto:"fijo",nota:"Todos los beams del perímetro bajan al piso y forman paredes de luz alrededor de la pista. Láseres en blanco o cian, misma línea."},
+  {nombre:"Vuelta al perímetro",momento:"Hora pico",mov:"ola",beats:4,colores:["Cian","Azul"],efecto:"chase",nota:"El chase recorre el rectángulo en sentido del reloj: arriba, derecha, abajo, izquierda. Un tiempo por lado."},
+  {nombre:"Cruce PDC",momento:"Drop",mov:"cruce",beats:2,colores:["Blanco","Rojo"],efecto:"strobe",nota:"Cruza el truss derecho contra el inferior (son los más completos). Flashers máximo 8 compases."},
+  {nombre:"Frente al público",momento:"Breakdown",mov:"fan",beats:16,colores:["Magenta","Violeta"],efecto:"respira",nota:"Solo los 4 beams del truss frontal abren el fan hacia la pista; el perímetro queda en color fijo bajo."},
+  {nombre:"Botella PDC",momento:"VIP / cumpleaños",mov:"foco",beats:8,colores:["Ámbar"],efecto:"pulso",nota:"Foco con los beams del truss derecho y los 2 blinders que funcionan al golpe."}]},
+ {id:"satelite",nombre:"Satélite",cabezas:7,equipo:"31 beams · 56 barras láser de 6 cañones · 8 cegadoras",
+  plot:{autor:"Light Jockeys",vb:[0,0,880,500],
+   tipos:{beam:"Beams",lzbar:"Barras láser (6 cañones)",blinder:"Cegadoras",blinder2:"Cegadoras (modelo 2)"},
+   zonas:[[692,150,140,170,"CABINA DJ"]],
+   textos:[[400,250,"PISTA",1]],
+   beam:[[95,62],[176,79],[273,70],[326,70],[387,70],[433,79],[502,79],[559,79],[634,106],[634,176],[634,229],[634,308],[176,405],[264,396],[317,405],[370,405],[427,405],[484,405],[546,405],[88,396],[48,383],
+    [493,42],[631,42],[748,59],[59,158],[59,295],[480,341],[616,367],[739,385],[722,194],[728,282]],
+   lzbar:[...fila(92,128,92,220,7),...fila(92,242,92,334,7),...fila(576,128,576,240,7),...fila(594,253,594,341,7),...fila(220,180,319,180,7),...fila(385,172,488,172,7),...fila(235,312,337,312,7),...fila(411,286,513,286,7)],
+   blinder:[[669,44],[150,123],[440,114],[370,326],[150,359],[651,403]],
+   blinder2:[[766,189],[766,251]]},
+  avisos:["La cabina está del lado derecho: los 4 beams de ese lado y los de la cabina nunca apuntan a la cara del DJ.","Láseres siempre por encima de las cabezas o al piso, nunca a la altura de los ojos.","Son 56 barras láser: úsalas por grupos (verticales contra horizontales), no todas al mismo tiempo, para que el drop tenga a dónde crecer.","No hay equipos marcados con falla en este plot. Si alguno falla, avísalo para actualizarlo."],
+  escenas:[
+  {nombre:"Túnel láser",momento:"Breakdown",mov:"fan",beats:16,colores:["Cian","Azul"],efecto:"respira",nota:"Las 4 filas horizontales de láser en abanico lento; beams quietos en color bajo."},
+  {nombre:"Ola espejo",momento:"Hora pico",mov:"ola",beats:4,colores:["Magenta","Cian"],efecto:"fijo",nota:"Fila de arriba y fila de abajo hacen la ola al mismo tiempo, viajando hacia la cabina."},
+  {nombre:"Cierre al centro",momento:"Build-up",mov:"fan",beats:4,colores:["Blanco"],efecto:"pulso",nota:"Arriba y abajo cierran el fan hacia el centro de la pista; al drop se abren de golpe."},
+  {nombre:"Drop Satélite",momento:"Drop",mov:"cruce",beats:2,colores:["Blanco","Rojo"],efecto:"strobe",nota:"Fila de arriba cruza con la de abajo, láseres verticales en blanco y cegadoras al golpe. Máximo 8 compases."},
+  {nombre:"Botella Satélite",momento:"VIP / cumpleaños",mov:"foco",beats:8,colores:["Ámbar"],efecto:"pulso",nota:"Foco con las cabezas y las 2 cegadoras de la cabina al golpe."}]},
+ {id:"norte",ejemplo:true,nombre:"Norte",cabezas:6,equipo:"6 beams · 6 barras LED",escenas:[
+  {nombre:"Perreo",momento:"Hora pico",mov:"pan",beats:4,colores:["Rojo","Ámbar"],efecto:"pulso",nota:"Público de reggaetón: pan marcado al beat."},
+  {nombre:"Cruce Norte",momento:"Drop",mov:"cruce",beats:4,colores:["Verde","Blanco"],efecto:"fijo",nota:"Barras LED en blanco al golpe."},
+  {nombre:"Botella Norte",momento:"VIP / cumpleaños",mov:"foco",beats:8,colores:["Ámbar"],efecto:"fijo",nota:"Un solo color, más elegante."}]},
+ {id:"sur",ejemplo:true,nombre:"Sur",cabezas:4,equipo:"4 spots · 2 wash",escenas:[
+  {nombre:"Íntimo",momento:"Warm-up",mov:"circulo",beats:16,colores:["Violeta","Azul"],efecto:"respira",nota:"Lugar chico: movimientos lentos y cortos."},
+  {nombre:"Subida Sur",momento:"Build-up",mov:"tilt",beats:2,colores:["Blanco"],efecto:"pulso",nota:"Sin ola: con 4 cabezas no se lee."},
+  {nombre:"Pico Sur",momento:"Hora pico",mov:"fan",beats:4,colores:["Magenta","Cian"],efecto:"chase",nota:"Fan corto, que no pegue en paredes."}]},
+ {id:"poniente",ejemplo:true,nombre:"Poniente",cabezas:10,equipo:"10 beams · 8 wash · 4 strobes",escenas:[
+  {nombre:"Ola Poniente",momento:"Hora pico",mov:"ola",beats:4,colores:["Cian","Azul"],efecto:"fijo",nota:"La escena insignia de la sucursal."},
+  {nombre:"Drop Poniente",momento:"Drop",mov:"cruce",beats:2,colores:["Blanco","Magenta"],efecto:"strobe",nota:"Strobes solo en los primeros 4 compases."},
+  {nombre:"Infinito",momento:"Warm-up",mov:"ocho",beats:8,colores:["Ámbar","Rojo"],efecto:"chase",nota:"Ideal para house y tech house."}]}
+];
+
+const EFECTOS={fijo:"Intensidad fija",strobe:"Strobe en octavos",pulso:"Golpe en cada tiempo",chase:"Chase cabeza por cabeza",respira:"Respiración lenta (8 tiempos)"};
+
+/* ===== MOTOR DE DIAGRAMAS ===== */
+const TAU=Math.PI*2,S=Math.sin,C=Math.cos;
+const smooth=x=>x*x*(3-2*x);
+const POS=[{l:"P1 · Pista",f:k=>[k*.35,-.75]},{l:"P2 · Cabina DJ",f:k=>[k*.08,-.55]},{l:"P3 · Público (sobre cabezas)",f:k=>[k*.95,.05]},{l:"P4 · Techo",f:k=>[k*.35,.95]}];
+const PAT={
+ tilt:(t,i,n,k)=>[k*.55,-.55+.5*S(TAU*t)],
+ pan:(t,i,n,k)=>[k*.3+.5*S(TAU*t),-.45],
+ circulo:(t,i,n,k)=>[k*.55+.22*C(TAU*t),-.3+.3*S(TAU*t)],
+ ocho:(t,i,n,k)=>[k*.5+.3*S(TAU*t),-.3+.22*S(2*TAU*t)],
+ fan:(t,i,n,k)=>{const o=.5-.5*C(TAU*t);return[k*(.08+.85*o),-.4]},
+ cruce:(t,i,n,k)=>[k*.75*C(TAU*t),-.35],
+ ola:(t,i,n,k)=>[k*.6,-.35+.45*S(TAU*(t-i/n))],
+ ballyhoo:(t,i,n,k)=>[k*.4+.5*S(TAU*(t+i*.37)),-.15+.4*S(TAU*(2*t+i*.23))],
+ foco:(t,i,n,k)=>[.35*S(TAU*t),-.5+.12*S(2*TAU*t)],
+ posiciones:(t,i,n,k)=>{const x=t*4,s=Math.floor(x)%4,l=x-Math.floor(x),e=l<.7?0:smooth((l-.7)/.3),a=POS[s].f(k),b=POS[(s+1)%4].f(k);return[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e]}
+};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const INT={
+ fijo:()=>1,
+ strobe:b=>reduce?1:(((b*2)%1)<.35?1:.05),
+ pulso:b=>.2+.8*Math.exp(-(b%1)*5),
+ chase:(b,i,n)=>Math.floor(b*2)%n===i?1:.12,
+ respira:b=>.3+.7*(.5-.5*C(TAU*b/8))
+};
+const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${Math.max(0,Math.min(1,a))})`};
+
+const vizzes=[];
+const io=new IntersectionObserver(es=>es.forEach(e=>{const v=vizzes.find(z=>z.c===e.target);if(v)v.vis=e.isIntersecting}));
+const ro=new ResizeObserver(es=>es.forEach(e=>{const v=vizzes.find(z=>z.c===e.target);if(v)size(v)}));
+function size(v){const d=devicePixelRatio||1,r=v.c.getBoundingClientRect();v.w=r.width;v.h=r.height;v.c.width=Math.round(r.width*d);v.c.height=Math.round(r.height*d);v.ctx.setTransform(d,0,0,d,0,0);draw(v,B)}
+function addViz(c,o){const v={c,ctx:c.getContext("2d"),o,vis:true,w:0,h:0};vizzes.push(v);io.observe(c);ro.observe(c);size(v)}
+
+function draw(v,B){
+ const {ctx,w,h,o}=v;if(!w)return;
+ const n=o.n||6,cols=o.colores.map(c=>COLORES[c]||"#fff"),t=((B/o.beats)%1+1)%1,f=PAT[o.mov],ef=INT[o.efecto||"fijo"];
+ const sc=w/420,x0=w*.12,x1=w*.88,ty0=h*.12,cx=w/2,cy=h*.62,W=w*.42,H=h*.34;
+ ctx.clearRect(0,0,w,h);
+ ctx.fillStyle="rgba(255,255,255,.03)";ctx.fillRect(0,h*.9,w,h*.1);
+ ctx.strokeStyle="#2a3150";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,h*.9);ctx.lineTo(w,h*.9);ctx.stroke();
+ ctx.strokeStyle="#4a5278";ctx.strokeRect(cx-22*sc,h*.84,44*sc,h*.06);
+ ctx.fillStyle="#6c7396";ctx.font=`${Math.max(9,10*sc)}px "JetBrains Mono",monospace`;ctx.textAlign="center";ctx.fillText("DJ",cx,h*.84+h*.045);
+ ctx.textAlign="left";ctx.fillText("PISTA",8,h*.97);
+ ctx.strokeStyle="#3a4266";ctx.lineWidth=3*sc;ctx.beginPath();ctx.moveTo(x0-10*sc,ty0);ctx.lineTo(x1+10*sc,ty0);ctx.stroke();
+ const pts=[];
+ for(let i=0;i<n;i++){
+  const fx=n>1?x0+(x1-x0)*i/(n-1):cx,k=n>1?i/(n-1)*2-1:0,col=cols[i%cols.length];
+  ctx.strokeStyle=rgba(col,.16);ctx.lineWidth=1;ctx.beginPath();
+  for(let s=0;s<=48;s++){const p=f(s/48,i,n,k);const X=cx+p[0]*W,Y=cy-p[1]*H;s?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}
+  ctx.stroke();
+  const p=f(t,i,n,k);pts.push({fx,tx:cx+p[0]*W,ty:cy-p[1]*H,col,I:ef(B,i,n)});
+ }
+ ctx.globalCompositeOperation="lighter";
+ for(const p of pts){
+  const dx=p.tx-p.fx,dy=p.ty-ty0,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,w0=2*sc,w1=13*sc;
+  const g=ctx.createLinearGradient(p.fx,ty0,p.tx,p.ty);g.addColorStop(0,rgba(p.col,.55*p.I));g.addColorStop(1,rgba(p.col,.12*p.I));
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(p.fx+nx*w0,ty0+ny*w0);ctx.lineTo(p.tx+nx*w1,p.ty+ny*w1);ctx.lineTo(p.tx-nx*w1,p.ty-ny*w1);ctx.lineTo(p.fx-nx*w0,ty0-ny*w0);ctx.closePath();ctx.fill();
+  const r=16*sc,rg=ctx.createRadialGradient(p.tx,p.ty,0,p.tx,p.ty,r);rg.addColorStop(0,rgba(p.col,.75*p.I));rg.addColorStop(1,rgba(p.col,0));
+  ctx.fillStyle=rg;ctx.beginPath();ctx.arc(p.tx,p.ty,r,0,TAU);ctx.fill();
+ }
+ ctx.globalCompositeOperation="source-over";
+ for(const p of pts){ctx.fillStyle="#2b3150";ctx.fillRect(p.fx-5*sc,ty0-6*sc,10*sc,12*sc);ctx.fillStyle=rgba(p.col,.25+.75*p.I);ctx.beginPath();ctx.arc(p.fx,ty0+4*sc,2.5*sc,0,TAU);ctx.fill()}
+ ctx.font=`${Math.max(9,10*sc)}px "JetBrains Mono",monospace`;ctx.fillStyle="#8c93ae";ctx.textAlign="left";
+ ctx.fillText(o.mov==="posiciones"?POS[Math.floor(t*4)%4].l:`${n} cabezas · ciclo ${o.beats} tiempos`,8,h*.06);
+ const beat=Math.floor(((B%4)+4)%4);ctx.textAlign="right";ctx.fillStyle="#6c7396";ctx.fillText(`tiempo ${beat+1}/4`,w-22*sc,h*.06);
+ ctx.fillStyle=rgba("#ffb547",1-(B%1));ctx.beginPath();ctx.arc(w-12*sc,h*.06-3*sc,4*sc,0,TAU);ctx.fill();
+}
+
+let B=0,bpm=124,playing=!reduce,last=performance.now();
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(playing){B+=dt*bpm/60;for(const v of vizzes)if(v.vis)draw(v,B)}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* ===== VISTAS ===== */
+const $=s=>document.querySelector(s),main=$("#main"),sel=$("#sel-sucursal");
+SUCURSALES.forEach(s=>sel.add(new Option(s.nombre,s.id)));
+let view="mov",suc=null;
+try{suc=localStorage.getItem("lj-suc")}catch(e){}
+const fromHash=location.hash.slice(1);if(SUCURSALES.some(s=>s.id===fromHash)){suc=fromHash;view="suc"}
+if(!SUCURSALES.some(s=>s.id===suc))suc=null;
+
+const movName=id=>{const m=MOVS.find(x=>x.id===id);return`${m.nombre} <span class="alias">(${m.cod})</span>`};
+const swatches=cs=>cs.map(c=>`<span class="sw"><i style="background:${COLORES[c]};color:${COLORES[c]}"></i>${c}</span>`).join("");
+
+function movCard(m){return`<article class="card"><canvas data-o='${JSON.stringify({mov:m.id,beats:m.beats,colores:["Ámbar","Blanco"],efecto:"fijo",n:6})}'></canvas>
+<div class="cbody"><div class="chead"><span class="code">${m.cod}</span><h3>${m.nombre}</h3><span class="alias">${m.alias}</span></div>
+<p class="desc">${m.desc}</p><dl><dt>Ciclo</dt><dd>${m.beats} tiempos (${m.beats>4?m.beats/4+" compases":m.beats===4?"1 compás":"medio compás"})</dd><dt>Cuándo</dt><dd>${m.cuando}</dd><dt>Evitar</dt><dd class="warn">${m.evitar}</dd></dl></div></article>`}
+
+function sceneCard(e,n){return`<article class="card"><canvas data-o='${JSON.stringify({mov:e.mov,beats:e.beats,colores:e.colores,efecto:e.efecto,n:n||6})}'></canvas>
+<div class="cbody"><span class="moment">${e.momento}</span><h3>${e.nombre}</h3>
+<dl><dt>Movimiento</dt><dd>${movName(e.mov)}</dd><dt>Velocidad</dt><dd>Ciclo de ${e.beats} tiempos</dd><dt>Colores</dt><dd>${swatches(e.colores)}</dd><dt>Efecto</dt><dd>${EFECTOS[e.efecto]}</dd><dt>Nota</dt><dd>${e.nota}</dd></dl></div></article>`}
+
+const ST={ok:{c:"#d9dcf0",l:"Funciona"},int:{c:"#ffb547",l:"Intermitente"},rep:{c:"#ff4d5e",l:"En reparación"}};
+const TIPOS={beam:"Beams 8R",flasher:"Flashers 100",blinder:"Blinders",laser:"Barras láser RGB",lzbar:"Barras láser (6 cañones)",blinder2:"Cegadoras (modelo 2)"};
+function plotHTML(S_){
+ const p=S_.plot,[vx,vy,vw,vh]=p.vb||[40,10,820,1050],st=s=>ST[s||"ok"];let g="";
+ for(let x=vx;x<=vx+vw;x+=40)g+=`<line x1="${x}" y1="${vy}" x2="${x}" y2="${vy+vh}" stroke="#1d2340"/>`;
+ for(let y=vy;y<=vy+vh;y+=40)g+=`<line x1="${vx}" y1="${y}" x2="${vx+vw}" y2="${y}" stroke="#1d2340"/>`;
+ (p.zonas||[]).forEach(([x,y,w,h,l])=>g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="rgba(255,181,71,.06)" stroke="#ffb547" stroke-dasharray="8 6"/><text x="${x+w/2}" y="${y+h-10}" fill="#ffb547" font-family="JetBrains Mono, monospace" font-size="15" text-anchor="middle">${l}</text>`);
+ (p.laser||[]).forEach(l=>g+=`<line x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}" stroke="#3fe0ff" stroke-width="5" stroke-linecap="round" opacity=".75"/>`);
+ (p.lzbar||[]).forEach(([x,y])=>g+=`<path d="M${x} ${y-8}L${x+7} ${y+6}L${x-7} ${y+6}Z" fill="#3fe0ff" fill-opacity=".8"/>`);
+ (p.flasher||[]).forEach(([x,y,s])=>{const v=p.vflash&&(x<p.vflash[0]||x>p.vflash[1]),w=v?14:30,h=v?30:14,c=st(s).c;g+=`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2"/>`});
+ (p.blinder||[]).forEach(([x,y,s])=>{const c=st(s).c;g+=`<rect x="${x-15}" y="${y-15}" width="30" height="30" rx="3" fill="#141829" stroke="${c}" stroke-width="2"/>`;[[-6,-6],[6,-6],[-6,6],[6,6]].forEach(([a,b])=>g+=`<circle cx="${x+a}" cy="${y+b}" r="4" fill="${c}" fill-opacity=".6"/>`)});
+ (p.blinder2||[]).forEach(([x,y,s])=>{const c=st(s).c;g+=`<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="2" fill="#141829" stroke="${c}" stroke-width="2"/><path d="M${x} ${y-17}V${y+17}M${x-17} ${y}H${x+17}" stroke="${c}" stroke-opacity=".6"/>`});
+ (p.beam||[]).forEach(([x,y,s])=>{const c=st(s).c;g+=`<circle cx="${x}" cy="${y}" r="15" fill="#141829" stroke="${c}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`});
+ (p.textos||[]).forEach(([x,y,t,big])=>g+=big?`<text x="${x}" y="${y}" fill="#4a5278" font-family="Big Shoulders Display, sans-serif" font-size="44" text-anchor="middle" letter-spacing="6">${t}</text>`:`<text x="${x}" y="${y}" fill="#6c7396" font-family="JetBrains Mono, monospace" font-size="16" text-anchor="middle">${t}</text>`);
+ const cnt=t=>{const a=p[t],o={tot:a.length,ok:0,int:0,rep:0};a.forEach(i=>o[i[2]||"ok"]++);return o};
+ const tipos=p.tipos||TIPOS;
+ const rows=Object.keys(tipos).filter(t=>p[t]).map(t=>{const c=cnt(t);return`<tr><td>${tipos[t]}</td><td>${c.tot}</td><td style="color:${ST.ok.c}">${c.ok}</td><td style="color:${ST.int.c}">${c.int||"–"}</td><td style="color:${ST.rep.c}">${c.rep||"–"}</td></tr>`}).join("");
+ return`<section class="plot"><div class="psvg"><svg viewBox="${vx} ${vy} ${vw} ${vh}" role="img" aria-label="Plot de luces de ${S_.venue||S_.nombre}, vista desde arriba">${g}</svg></div>
+<div class="pinfo"><h2>Plot de luces</h2><p class="lead">Vista desde arriba. Dibujado por ${p.autor}.</p>
+<div class="legend">${Object.values(ST).map(s=>`<span><i style="border-color:${s.c}"></i>${s.l}</span>`).join("")}<span><i class="lz"></i>Láser</span></div>
+<div class="tblw"><table><thead><tr><th>Equipo</th><th>Total</th><th>Funciona</th><th>Interm.</th><th>Reparación</th></tr></thead><tbody>${rows}</tbody></table></div></div></section>`;
+}
+function pickerHTML(title){return`<section class="picker"><div><h2>${title}</h2><p class="lead">Al elegirla verás las escenas preparadas para tu equipo. Puedes cambiarla arriba en cualquier momento.</p></div>
+<div class="pgrid">${SUCURSALES.map(s=>`<button class="pbtn" data-suc="${s.id}"><b>${s.nombre}</b><span>${s.equipo}</span></button>`).join("")}</div></section>`}
+
+function render(){
+ vizzes.forEach(v=>{io.unobserve(v.c);ro.unobserve(v.c)});vizzes.length=0;
+ const S_=SUCURSALES.find(s=>s.id===suc);
+ sel.value=suc||"";
+ document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===view));
+ $("#t-suc").textContent=S_?`Escenas · ${S_.nombre}`:"Escenas de mi sucursal";
+ if(view==="plot"){main.innerHTML=editorHTML();initEditor();return}
+ let h="";
+ if(view==="mov"){
+  h=(S_?"":pickerHTML("¿De qué sucursal eres?"))+`<section><h1>Movimientos básicos</h1><p class="lead">El vocabulario oficial. Todas las sucursales usan estos nombres y estos códigos. El diagrama es una vista de frente: arriba el truss con las cabezas, abajo la pista y la cabina.</p></section>
+<div class="howto"><span><b>4 tiempos</b> = 1 compás</span><span><b>Ciclo</b> = lo que tarda en repetirse el movimiento</span><span><b>Línea tenue</b> = recorrido completo del haz</span><span>Mueve el <b>BPM</b> arriba para verlo a la velocidad de tu música</span></div>
+<div class="grid">${MOVS.map(movCard).join("")}</div>
+<section class="rules"><h2>Reglas de oro</h2><ol>
+<li>Nunca a los ojos. P3 (Público) siempre por encima de las cabezas.</li>
+<li>Cambia de movimiento al inicio de frase: cada 8, 16 o 32 tiempos.</li>
+<li>Strobe máximo 8 compases seguidos.</li>
+<li>Sin luz directa a la cara del DJ.</li>
+<li>En breakdown, menos movimiento y más color.</li>
+<li>La velocidad sigue al BPM: ciclos de 2, 4, 8 o 16 tiempos, nunca al azar.</li></ol></section>`;
+ }else if(view==="gen"){
+  h=`<section><h1>Escenas generales</h1><p class="lead">La curva de la noche, igual en todas las sucursales. Cada escena combina un movimiento, colores y un efecto de intensidad.</p></section>
+<div class="grid">${GENERALES.map(e=>sceneCard(e,S_?S_.cabezas:6)).join("")}</div>`;
+ }else{
+  h=S_?`<section><h1>${S_.nombre}</h1><p class="lead">${S_.venue?S_.venue+" · ":""}Equipo: ${S_.equipo}. Escenas sugeridas para este lugar, además de las generales.</p></section>
+${S_.ejemplo?`<p class="note">Sucursal de ejemplo. Su equipo y escenas reales se cargan cuando llegue su plot.</p>`:""}
+<div id="suc-plot" style="display:flex;flex-direction:column;gap:18px"></div>
+${S_.avisos?`<section class="rules"><h2>Antes de programar</h2><ol>${S_.avisos.map(a=>`<li>${a}</li>`).join("")}</ol></section>`:""}
+<h2>Escenas sugeridas</h2>
+<div class="grid">${S_.escenas.map(e=>sceneCard(e,S_.cabezas)).join("")}</div>`:pickerHTML("Elige tu sucursal");
+ }
+ main.innerHTML=h;impMsg="";clearAsk=false;renderSucPlot();
+ main.querySelectorAll("canvas").forEach(c=>addViz(c,JSON.parse(c.dataset.o)));
+ main.querySelectorAll("[data-suc]").forEach(b=>b.onclick=()=>setSuc(b.dataset.suc,true));
+}
+function setSuc(id,go){suc=id||null;try{id?localStorage.setItem("lj-suc",id):localStorage.removeItem("lj-suc")}catch(e){}
+ if(id&&location.hash!=="#"+id)history.replaceState(null,"","#"+id);if(go&&id)view="suc";render();window.scrollTo(0,0)}
+sel.onchange=()=>setSuc(sel.value,true);
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{view=t.dataset.v;render()});
+window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(SUCURSALES.some(s=>s.id===id)&&id!==suc)setSuc(id,true)});
+const bpmEl=$("#bpm");bpmEl.oninput=()=>{bpm=+bpmEl.value;$("#bpmv").textContent=bpm};
+const playEl=$("#play");const setPlay=()=>{playEl.textContent=playing?"Pausa":"Reproducir";playEl.setAttribute("aria-pressed",!playing)};
+playEl.onclick=()=>{playing=!playing;setPlay()};setPlay();
+/* ===== EDITOR DE PLOTS ===== */
+const ETYPES=["beam","flasher","blinder","blinder2","laser","lztri","truss","zona","texto"];
+const FIXT=["beam","flasher","blinder","blinder2","laser","lztri"];
+const ENOM={beam:"Beam",flasher:"Flasher",blinder:"Cegadora",blinder2:"Cegadora mod. 2",laser:"Barra láser",lztri:"Láser triángulo",truss:"Truss",zona:"Zona",texto:"Texto"};
+const ENOMP={beam:"Beams",flasher:"Flashers",blinder:"Cegadoras",blinder2:"Cegadoras mod. 2",laser:"Barras láser",lztri:"Láseres triángulo"};
+const THEMES={
+ dark:{bg:"#080a12",g1:"#121729",g2:"#1d2340",fill:"#141829",st:{ok:"#d9dcf0",int:"#ffb547",rep:"#ff4d5e"},laser:"#3fe0ff",truss:"#59618a",txt:"#6c7396",zona:"#ffb547",sel:"#ffb547",font:"Big Shoulders Display, Arial Narrow, sans-serif"},
+ print:{bg:"#ffffff",g1:"#e6ecff",g2:"#c3cff5",fill:"#ffffff",st:{ok:"#1d1d1d",int:"#e08a00",rep:"#d62839"},laser:"#0a8fb5",truss:"#8a8a8a",txt:"#555555",zona:"#c77700",sel:"#000000",font:"Arial, Helvetica, sans-serif"}
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const GRID=10,snapv=v=>Math.round(v/GRID)*GRID;
+const ROTABLE=["flasher","laser","truss","lztri"];
+
+function itemSVG(it,C){
+ const x=it.x,y=it.y,c=C.st[it.s]||C.st.ok,r=it.rot||0,v=r%180!==0;
+ switch(it.t){
+  case "beam":return`<circle cx="${x}" cy="${y}" r="15" fill="${C.fill}" stroke="${c}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`;
+  case "flasher":{const w=v?14:30,h=v?30:14;return`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2"/>`}
+  case "blinder":return`<rect x="${x-15}" y="${y-15}" width="30" height="30" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[[-6,-6],[6,-6],[-6,6],[6,6]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="4" fill="${c}" fill-opacity=".7"/>`).join("");
+  case "blinder2":return`<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/><path d="M${x} ${y-17}V${y+17}M${x-17} ${y}H${x+17}" stroke="${c}" stroke-opacity=".6"/>`;
+  case "laser":{const L=(it.len||88)/2,col=it.s!=="ok"?c:C.laser;return`<line x1="${v?x:x-L}" y1="${v?y-L:y}" x2="${v?x:x+L}" y2="${v?y+L:y}" stroke="${col}" stroke-width="6" stroke-linecap="round"/>`}
+  case "lztri":{const col=it.s!=="ok"?c:C.laser;return`<path d="M0 -9L8 7L-8 7Z" transform="translate(${x} ${y}) rotate(${r})" fill="${col}"/>`}
+  case "truss":{const L=(it.len||200)/2;return v?`<rect x="${x-6}" y="${y-L}" width="12" height="${2*L}" fill="none" stroke="${C.truss}" stroke-width="2"/>`:`<rect x="${x-L}" y="${y-6}" width="${2*L}" height="12" fill="none" stroke="${C.truss}" stroke-width="2"/>`}
+  case "zona":{const w=it.w||160,h=it.h||100;return`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="8" fill="${C.zona}" fill-opacity=".07" stroke="${C.zona}" stroke-dasharray="8 6" stroke-width="1.5"/><text x="${x}" y="${y+h/2-10}" fill="${C.zona}" font-family="JetBrains Mono, Consolas, monospace" font-size="15" text-anchor="middle">${esc(it.label||"")}</text>`}
+  case "texto":{const sz=it.size||36;return`<text x="${x}" y="${y+sz/3}" fill="${C.txt}" font-family="${C.font}" font-size="${sz}" text-anchor="middle" letter-spacing="4">${esc(it.label||"")}</text>`}
+ }
+ return "";
+}
+function half(it){const v=(it.rot||0)%180!==0,L=(it.len||(it.t==="truss"?200:88))/2;
+ switch(it.t){case "flasher":return v?[7,15]:[15,7];case "blinder":return[16,16];case "blinder2":return[18,18];case "laser":return v?[4,L]:[L,4];case "lztri":return[10,10];case "truss":return v?[7,L]:[L,7];case "zona":return[(it.w||160)/2,(it.h||100)/2];case "texto":{const sz=it.size||36;return[Math.max(20,(it.label||"").length*sz*.3),sz/2]}default:return[16,16]}}
+
+let ED=null,drag=null,DB=null,DL=null,SAVED=null,savedErr="",delAsk=null;
+function newED(){return{w:880,h:560,items:[],sel:new Set(),tool:"select",sym:"none",filaT:"beam",filaN:6,filaStart:null,hover:null,nombre:"",sucursal:suc||"",autor:"",id:null,undo:[],redo:[]}}
+function clean(it){
+ if(!it||!ETYPES.includes(it.t))return null;
+ const n=(v,d)=>Number.isFinite(+v)?+v:d,o={id:String(it.id||"").replace(/[^a-z0-9]/gi,"").slice(0,16)||uid(),t:it.t,x:n(it.x,0),y:n(it.y,0),s:["ok","int","rep"].includes(it.s)?it.s:"ok",rot:n(it.rot,0)};
+ if(it.len!=null)o.len=Math.max(10,n(it.len,88));if(it.w!=null)o.w=Math.max(20,n(it.w,160));if(it.h!=null)o.h=Math.max(20,n(it.h,100));
+ if(it.label!=null)o.label=String(it.label).slice(0,40);if(it.size!=null)o.size=Math.max(8,Math.min(120,n(it.size,36)));
+ return o;
+}
+function defaults(t,x,y){return clean({t,x,y,s:"ok",rot:0,...(t==="laser"?{len:88}:t==="truss"?{len:200}:t==="zona"?{w:160,h:100,label:"CABINA DJ"}:t==="texto"?{label:"PISTA",size:36}:{})})}
+function mirror(i,ax){const m={...i,id:uid()};if(ax==="lr"){m.x=ED.w-i.x;if(i.t==="lztri")m.rot=-(i.rot||0)}else{m.y=ED.h-i.y;if(i.t==="lztri")m.rot=180-(i.rot||0)}
+ return Math.abs(m.x-i.x)<1&&Math.abs(m.y-i.y)<1?null:m}
+function placeSym(base){const out=[base];
+ if(ED.sym==="lr"||ED.sym==="quad")out.push(...out.map(i=>mirror(i,"lr")).filter(Boolean));
+ if(ED.sym==="tb"||ED.sym==="quad")out.push(...out.map(i=>mirror(i,"tb")).filter(Boolean));
+ ED.items.push(...out);return out}
+
+/* Plantillas */
+function tplMarco(){const it=[],a=(o)=>it.push(clean(o));
+ a({t:"truss",x:440,y:90,len:640});a({t:"truss",x:440,y:430,len:640});a({t:"truss",x:120,y:260,len:340,rot:90});a({t:"truss",x:760,y:260,len:340,rot:90});
+ fila(200,90,680,90,5).forEach(([x,y])=>{a({t:"beam",x,y});a({t:"flasher",x,y:y-32})});
+ fila(200,430,680,430,5).forEach(([x,y])=>{a({t:"beam",x,y});a({t:"flasher",x,y:y+32})});
+ [200,320].forEach(y=>{a({t:"beam",x:120,y});a({t:"beam",x:760,y});a({t:"flasher",x:88,y,rot:90});a({t:"flasher",x:792,y,rot:90})});
+ [150,260,370].forEach(y=>{a({t:"laser",x:150,y,len:60,rot:90});a({t:"laser",x:730,y,len:60,rot:90})});
+ a({t:"zona",x:440,y:510,w:220,h:70,label:"CABINA DJ"});a({t:"texto",x:440,y:260,label:"PISTA",size:36});
+ return{w:880,h:560,items:it}}
+function fromSuc(S){const p=S.plot,[vx,vy,vw,vh]=p.vb||[40,10,820,1050],it=[],a=o=>it.push(clean({...o,x:o.x-vx,y:o.y-vy}));
+ (p.beam||[]).forEach(([x,y,s])=>a({t:"beam",x,y,s}));
+ (p.flasher||[]).forEach(([x,y,s])=>a({t:"flasher",x,y,s,rot:p.vflash&&(x<p.vflash[0]||x>p.vflash[1])?90:0}));
+ (p.blinder||[]).forEach(([x,y,s])=>a({t:"blinder",x,y,s}));
+ (p.blinder2||[]).forEach(([x,y,s])=>a({t:"blinder2",x,y,s}));
+ (p.laser||[]).forEach(([x1,y1,x2,y2])=>a({t:"laser",x:(x1+x2)/2,y:(y1+y2)/2,rot:x1===x2?90:0,len:Math.hypot(x2-x1,y2-y1)}));
+ (p.lzbar||[]).forEach(([x,y])=>a({t:"lztri",x,y}));
+ (p.zonas||[]).forEach(([x,y,w,h,l])=>a({t:"zona",x:x+w/2,y:y+h/2,w,h,label:l}));
+ (p.textos||[]).forEach(([x,y,t,big])=>a({t:"texto",x,y:y-(big?14:5),label:t,size:big?44:16}));
+ return{w:vw,h:vh,items:it}}
+
+/* Borrador local */
+function saveDraft(){try{localStorage.setItem("lj-plot-draft",JSON.stringify({w:ED.w,h:ED.h,items:ED.items,nombre:ED.nombre,sucursal:ED.sucursal,autor:ED.autor,id:ED.id}))}catch(e){}}
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem("lj-plot-draft")||"null");if(!d||!Array.isArray(d.items))return null;
+ return{...newED(),w:+d.w||880,h:+d.h||560,items:d.items.map(clean).filter(Boolean),nombre:String(d.nombre||""),sucursal:String(d.sucursal||""),autor:String(d.autor||""),id:d.id?String(d.id):null}}catch(e){return null}}
+
+/* Dibujo */
+function plotInner(P,theme,ui){
+ const C=THEMES[theme],W=P.w,H=P.h;let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="${C.bg}"/>`;
+ for(let x=0;x<=W;x+=20)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${x%100?C.g1:C.g2}"/>`;
+ for(let y=0;y<=H;y+=20)s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${y%100?C.g1:C.g2}"/>`;
+ if(ui&&(P.sym==="lr"||P.sym==="quad"))s+=`<line x1="${W/2}" y1="0" x2="${W/2}" y2="${H}" stroke="${C.sel}" stroke-dasharray="10 8" opacity=".5"/>`;
+ if(ui&&(P.sym==="tb"||P.sym==="quad"))s+=`<line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="${C.sel}" stroke-dasharray="10 8" opacity=".5"/>`;
+ const order=["zona","truss","laser","lztri","flasher","blinder","blinder2","beam","texto"];
+ [...P.items].sort((a,b)=>order.indexOf(a.t)-order.indexOf(b.t)).forEach(it=>{
+  const inner=itemSVG(it,C);if(!ui){s+=inner;return}
+  const [hw,hh]=half(it),sel=P.sel.has(it.id);
+  s+=`<g data-id="${it.id}" style="cursor:${P.tool==="select"?"move":"crosshair"}">${inner}<rect x="${it.x-hw-4}" y="${it.y-hh-4}" width="${2*hw+8}" height="${2*hh+8}" fill="transparent" ${sel?`stroke="${C.sel}" stroke-dasharray="4 3" stroke-width="1.5"`:'stroke="none"'}/></g>`});
+ if(ui&&drag&&drag.mode==="box"){const x=Math.min(drag.p0.x,drag.p1.x),y=Math.min(drag.p0.y,drag.p1.y);s+=`<rect x="${x}" y="${y}" width="${Math.abs(drag.p1.x-drag.p0.x)}" height="${Math.abs(drag.p1.y-drag.p0.y)}" fill="rgba(255,181,71,.08)" stroke="${C.sel}" stroke-dasharray="4 3"/>`}
+ if(ui&&P.tool==="fila"&&P.filaStart){const a=P.filaStart;s+=`<circle cx="${a.x}" cy="${a.y}" r="6" fill="${C.sel}"/>`;
+  if(P.hover){const b={x:snapv(P.hover.x),y:snapv(P.hover.y)};s+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${C.sel}" stroke-dasharray="6 5"/>`;
+   fila(a.x,a.y,b.x,b.y,Math.max(2,P.filaN|0)).forEach(([x,y])=>s+=`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="${C.sel}"/>`)}}
+ return s;
+}
+const icon=t=>{const C=THEMES.dark;if(t==="select")return`<svg viewBox="-12 -12 24 24"><path d="M-6 -9L6 2L0 2L3 9L0 10L-3 3L-6 6Z" fill="${C.st.ok}"/></svg>`;
+ if(t==="fila")return`<svg viewBox="-22 -22 44 44">${[-14,0,14].map(x=>`<circle cx="${x}" cy="0" r="5" fill="none" stroke="${C.sel}" stroke-width="3"/>`).join("")}</svg>`;
+ const it=defaults(t,0,0);if(t==="laser"||t==="truss")it.len=36;if(t==="zona"){it.w=36;it.h=28;it.label=""}if(t==="texto"){it.label="Aa";it.size=26}
+ return`<svg viewBox="-22 -22 44 44">${itemSVG(it,C)}</svg>`};
+
+function editorHTML(){
+ const tools=["select","beam","flasher","blinder","blinder2","laser","lztri","truss","zona","texto","fila"];
+ const sucOpts=`<option value="">Sin sucursal</option>`+SUCURSALES.map(s=>`<option value="${s.id}">${esc(s.nombre)}</option>`).join("");
+ const tpls=`<option value="">Plantilla…</option><option value="blank">En blanco</option><option value="marco">Marco simétrico</option>`+SUCURSALES.filter(s=>s.plot).map(s=>`<option value="suc:${s.id}">Plot de ${esc(s.nombre)}</option>`).join("");
+ return`<section><h1>Crear plot</h1><p class="lead">Coloca los equipos, ordénalos con las herramientas de simetría, márcalos por estado y guarda el plot para que lo vea todo el equipo. Se exporta en PDF.</p></section>
+<div class="ed">
+ <aside class="edside">
+  <h4>Herramientas</h4>
+  <div class="tools" id="ed-tools">${tools.map(t=>`<button class="tool" type="button" data-tool="${t}" aria-pressed="false">${icon(t)}<span>${t==="select"?"Seleccionar":t==="fila"?"Fila de N":ENOM[t]}</span></button>`).join("")}</div>
+  <div id="ed-fila" class="row2" hidden>
+   <label class="f" for="ed-filat" style="flex:1">Equipo<select id="ed-filat">${["beam","flasher","blinder","blinder2","laser","lztri"].map(t=>`<option value="${t}">${ENOM[t]}</option>`).join("")}</select></label>
+   <label class="f" for="ed-filan" style="width:70px">Cantidad<input id="ed-filan" type="number" min="2" max="40" value="6"></label>
+   <p class="hint" style="margin:0">Clic en el punto inicial y luego en el final. Quedan repartidos a la misma distancia.</p>
+  </div>
+  <h4>Simetría al colocar</h4>
+  <select id="ed-sym"><option value="none">Sin simetría</option><option value="lr">Izquierda ↔ derecha</option><option value="tb">Arriba ↕ abajo</option><option value="quad">4 cuadrantes</option></select>
+  <h4>Ordenar selección</h4>
+  <div class="tools2">
+   <button class="btn" type="button" data-op="alinH">Alinear fila</button><button class="btn" type="button" data-op="alinV">Alinear columna</button>
+   <button class="btn" type="button" data-op="distH">Repartir ↔</button><button class="btn" type="button" data-op="distV">Repartir ↕</button>
+   <button class="btn" type="button" data-op="espLR">Espejo ↔</button><button class="btn" type="button" data-op="espTB">Espejo ↕</button>
+   <button class="btn" type="button" data-op="cenH">Centrar ↔</button><button class="btn" type="button" data-op="cenV">Centrar ↕</button>
+   <button class="btn" type="button" data-op="dup">Duplicar</button><button class="btn" type="button" data-op="rot">Rotar 90°</button>
+  </div>
+  <div class="tools2"><button class="btn" type="button" id="ed-undo">Deshacer</button><button class="btn" type="button" id="ed-redo">Rehacer</button></div>
+ </aside>
+ <div class="edmain">
+  <div class="edbar">
+   <label class="ctl" for="ed-size">Lienzo <select id="ed-size"><option value="h">Horizontal</option><option value="v">Vertical</option><option value="c" hidden>Personalizado</option></select></label>
+   <label class="ctl" for="ed-tpl">Empezar desde <select id="ed-tpl">${tpls}</select></label>
+  </div>
+  <div class="edc"><svg id="ed-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lienzo del plot"></svg></div>
+  <p class="hint" style="margin:0">Supr borra · Ctrl+Z deshace · Ctrl+D duplica · flechas mueven (Shift = más) · Shift+clic suma a la selección · arrastra en un espacio vacío para seleccionar varios · Esc cancela</p>
+ </div>
+ <aside class="edside">
+  <h4>Selección</h4><div id="ed-props"></div>
+  <h4>Equipo en el plot</h4><div id="ed-count"></div>
+  <h4>Guardar</h4>
+  <label class="f" for="ed-nombre">Nombre del plot<input id="ed-nombre" type="text" maxlength="60" placeholder="Ej. Plot Satélite diciembre"></label>
+  <label class="f" for="ed-suc">Sucursal<select id="ed-suc">${sucOpts}</select></label>
+  <label class="f" for="ed-autor">Dibujado por<input id="ed-autor" type="text" maxlength="40" placeholder="Nombre del LD"></label>
+  <div class="row2"><button class="btn pri" type="button" id="ed-save">Guardar</button><button class="btn" type="button" id="ed-copy">Guardar copia</button><button class="btn" type="button" id="ed-new">Nuevo</button></div>
+  <div class="row2"><button class="btn" type="button" id="ed-pdf">Exportar PDF</button><button class="btn" type="button" id="ed-file">Descargar archivo</button><button class="btn" type="button" id="ed-openf">Abrir archivo</button></div>
+  <input id="ed-openinp" type="file" accept=".json,application/json" hidden>
+  <p class="hint" style="margin:0">El archivo .ljplot.json se puede importar en la pestaña de cualquier sucursal.</p>
+  <div class="msg" id="ed-msg" role="status"></div>
+  <h4>Plots guardados</h4>${LOCAL_MODE?`<p class="hint" style="margin:0">Se guardan en este dispositivo. Para pasarlos a otra sucursal usa Descargar archivo.</p>`:""}<div class="saved" id="ed-saved"></div>
+ </aside>
+</div>`}
+
+function drawEd(){const svg=$("#ed-svg");if(!svg)return;svg.setAttribute("viewBox",`0 0 ${ED.w} ${ED.h}`);svg.innerHTML=plotInner(ED,"dark",true)}
+function edMsg(t){const m=$("#ed-msg");if(m)m.textContent=t}
+function pushUndo(before){ED.undo.push(before||JSON.stringify(ED.items));if(ED.undo.length>60)ED.undo.shift();ED.redo=[]}
+function changed(){drawEd();renderProps();renderCount();saveDraft()}
+function undo(){if(!ED.undo.length)return;ED.redo.push(JSON.stringify(ED.items));ED.items=JSON.parse(ED.undo.pop());ED.sel.clear();changed()}
+function redo(){if(!ED.redo.length)return;ED.undo.push(JSON.stringify(ED.items));ED.items=JSON.parse(ED.redo.pop());ED.sel.clear();changed()}
+const selItems=()=>ED.items.filter(i=>ED.sel.has(i.id));
+const byId=id=>ED.items.find(i=>i.id===id);
+
+const OPS={
+ alinH:s=>{const y=snapv(s.reduce((a,i)=>a+i.y,0)/s.length);s.forEach(i=>i.y=y)},
+ alinV:s=>{const x=snapv(s.reduce((a,i)=>a+i.x,0)/s.length);s.forEach(i=>i.x=x)},
+ distH:s=>{if(s.length<3)return"Selecciona 3 o más para repartir.";s.sort((a,b)=>a.x-b.x);const a=s[0].x,b=s[s.length-1].x;s.forEach((i,k)=>i.x=Math.round(a+(b-a)*k/(s.length-1)))},
+ distV:s=>{if(s.length<3)return"Selecciona 3 o más para repartir.";s.sort((a,b)=>a.y-b.y);const a=s[0].y,b=s[s.length-1].y;s.forEach((i,k)=>i.y=Math.round(a+(b-a)*k/(s.length-1)))},
+ espLR:s=>espejo(s,"lr"),espTB:s=>espejo(s,"tb"),
+ cenH:s=>{const xs=s.map(i=>i.x),d=Math.round(ED.w/2-(Math.min(...xs)+Math.max(...xs))/2);s.forEach(i=>i.x+=d)},
+ cenV:s=>{const ys=s.map(i=>i.y),d=Math.round(ED.h/2-(Math.min(...ys)+Math.max(...ys))/2);s.forEach(i=>i.y+=d)},
+ dup:s=>{const c=s.map(i=>({...i,id:uid(),x:i.x+20,y:i.y+20}));ED.items.push(...c);ED.sel=new Set(c.map(i=>i.id))},
+ rot:s=>{s.filter(i=>ROTABLE.includes(i.t)).forEach(i=>i.rot=((i.rot||0)+90)%360)}
+};
+function espejo(s,ax){const nuevos=[];s.forEach(i=>{const m=mirror(i,ax);if(!m)return;if(ED.items.some(o=>o.t===m.t&&Math.abs(o.x-m.x)<3&&Math.abs(o.y-m.y)<3))return;nuevos.push(m)});
+ if(!nuevos.length)return"Ya existe el espejo de esa selección.";ED.items.push(...nuevos);ED.sel=new Set([...ED.sel,...nuevos.map(i=>i.id)])}
+function runOp(k){const s=selItems();if(!s.length){edMsg("Primero selecciona equipos.");return}const before=JSON.stringify(ED.items);const r=OPS[k](s);if(r){edMsg(r);return}pushUndo(before);edMsg("");changed()}
+function delSel(){if(!ED.sel.size)return;pushUndo();ED.items=ED.items.filter(i=>!ED.sel.has(i.id));ED.sel.clear();changed()}
+
+function renderProps(){const el=$("#ed-props");if(!el)return;const s=selItems();
+ if(!s.length){el.innerHTML=`<p class="hint" style="margin:0">Nada seleccionado. Usa Seleccionar y haz clic en un equipo, o arrastra para elegir varios.</p>`;return}
+ const tipos=[...new Set(s.map(i=>ENOM[i.t]))].join(", "),one=s.length===1?s[0]:null,fx=s.some(i=>FIXT.includes(i.t));
+ let h=`<p style="margin:0;font-size:13px">${s.length} seleccionado${s.length>1?"s":""} <span class="hint">· ${esc(tipos)}</span></p>`;
+ if(fx)h+=`<div class="row2">${Object.entries(ST).map(([k,v])=>`<button class="btn" type="button" data-st="${k}" style="border-color:${v.c};color:${v.c}">${v.l}</button>`).join("")}</div>`;
+ if(one&&(one.t==="laser"||one.t==="truss"))h+=`<label class="f" for="ed-len">Largo<input id="ed-len" type="number" min="10" max="2000" step="10" value="${one.len}"></label>`;
+ if(one&&one.t==="zona")h+=`<div class="row2"><label class="f" for="ed-w" style="flex:1">Ancho<input id="ed-w" type="number" min="20" step="10" value="${one.w}"></label><label class="f" for="ed-h" style="flex:1">Alto<input id="ed-h" type="number" min="20" step="10" value="${one.h}"></label></div>`;
+ if(one&&(one.t==="zona"||one.t==="texto"))h+=`<label class="f" for="ed-label">Texto<input id="ed-label" type="text" maxlength="40" value="${esc(one.label||"")}"></label>`;
+ if(one&&one.t==="texto")h+=`<label class="f" for="ed-tsize">Tamaño<input id="ed-tsize" type="number" min="8" max="120" value="${one.size}"></label>`;
+ h+=`<button class="btn" type="button" id="ed-del" style="color:#ff9aa5">Eliminar</button>`;
+ el.innerHTML=h;
+ el.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{pushUndo();s.filter(i=>FIXT.includes(i.t)).forEach(i=>i.s=b.dataset.st);changed()});
+ const bind=(id,key,num)=>{const inp=el.querySelector("#"+id);if(inp)inp.onchange=()=>{pushUndo();const c=clean({...one,[key]:num?+inp.value:inp.value});Object.assign(one,c);changed()}};
+ bind("ed-len","len",1);bind("ed-w","w",1);bind("ed-h","h",1);bind("ed-label","label",0);bind("ed-tsize","size",1);
+ el.querySelector("#ed-del").onclick=delSel;
+}
+function counts(P){const o={};P.items.forEach(i=>{if(!FIXT.includes(i.t))return;const c=o[i.t]||(o[i.t]={tot:0,ok:0,int:0,rep:0});c.tot++;c[i.s]++});return o}
+function renderCount(){const el=$("#ed-count");if(!el)return;const c=counts(ED),k=FIXT.filter(t=>c[t]);
+ el.innerHTML=k.length?`<div class="tblw"><table><thead><tr><th>Equipo</th><th>Total</th><th>OK</th><th>Int.</th><th>Rep.</th></tr></thead><tbody>${k.map(t=>`<tr><td>${ENOMP[t]}</td><td>${c[t].tot}</td><td style="color:${ST.ok.c}">${c[t].ok}</td><td style="color:${ST.int.c}">${c[t].int||"–"}</td><td style="color:${ST.rep.c}">${c[t].rep||"–"}</td></tr>`).join("")}</tbody></table></div>`:`<p class="hint" style="margin:0">Aún no hay equipos en el lienzo.</p>`}
+function renderSaved(){const el=$("#ed-saved");if(!el)return;
+ if(SAVED===null){el.innerHTML=`<p class="hint" style="margin:0">${savedErr||"Cargando plots guardados…"}</p>`;return}
+ if(!SAVED.length){el.innerHTML=`<p class="hint" style="margin:0">Todavía no hay plots guardados. Dibuja uno y presiona Guardar.</p>`;return}
+ el.innerHTML=SAVED.map(d=>{const S=SUCURSALES.find(s=>s.id===d.sucursal),f=d.updatedAt?new Date(+d.updatedAt).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"}):"";
+  return`<div class="sv"><b>${esc(d.nombre||"Plot sin nombre")}</b><span>${esc(S?S.nombre:"Sin sucursal")}${d.autor?" · "+esc(d.autor):""}${f?" · "+f:""}</span>
+  <div class="row2">${delAsk===d.id?`<span style="font-size:12px;color:#ff9aa5;align-self:center">¿Borrar este plot?</span><button class="btn" type="button" data-delyes="${esc(d.id)}">Sí, borrar</button><button class="btn" type="button" data-delno="1">No</button>`:`<button class="btn" type="button" data-open="${esc(d.id)}">Abrir</button><button class="btn" type="button" data-del="${esc(d.id)}">Borrar</button>`}</div></div>`}).join("");
+ el.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openSaved(b.dataset.open));
+ el.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{delAsk=b.dataset.del;renderSaved()});
+ el.querySelectorAll("[data-delno]").forEach(b=>b.onclick=()=>{delAsk=null;renderSaved()});
+ el.querySelectorAll("[data-delyes]").forEach(b=>b.onclick=async()=>{const id=b.dataset.delyes;delAsk=null;try{await DB.collection("plots").doc(id).delete();if(ED.id===id)ED.id=null;edMsg("Plot borrado.")}catch(e){edMsg("No se pudo borrar. Puede que tu acceso sea de solo lectura.")}renderSaved()});
+}
+function openSaved(id){const d=(SAVED||[]).find(x=>x.id===id);if(!d)return;
+ const keep={tool:ED.tool,sym:ED.sym,filaT:ED.filaT,filaN:ED.filaN};
+ ED={...newED(),...keep,id:d.id,nombre:String(d.nombre||""),sucursal:String(d.sucursal||""),autor:String(d.autor||""),w:Math.max(200,Math.min(4000,+d.w||880)),h:Math.max(200,Math.min(4000,+d.h||560)),items:(Array.isArray(d.items)?d.items:[]).map(clean).filter(Boolean)};
+ syncInputs();changed();edMsg("Plot abierto: "+ED.nombre)}
+function syncInputs(){const set=(id,v)=>{const e=$("#"+id);if(e)e.value=v};
+ set("ed-nombre",ED.nombre);set("ed-suc",ED.sucursal);set("ed-autor",ED.autor);set("ed-sym",ED.sym);set("ed-filat",ED.filaT);set("ed-filan",ED.filaN);
+ set("ed-size",ED.w===880&&ED.h===560?"h":ED.w===880&&ED.h===1060?"v":"c");
+ document.querySelectorAll("#ed-tools .tool").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===ED.tool));
+ const f=$("#ed-fila");if(f)f.hidden=ED.tool!=="fila"}
+
+async function savePlot(copy){
+ if(!DB){edMsg(savedErr||"Guardar no está disponible en esta vista.");return}
+ if(copy||!ED.id)ED.id=uid();
+ const nombre=(ED.nombre||"").trim()||"Plot sin nombre";
+ try{await DB.collection("plots").doc(ED.id).set({nombre,sucursal:ED.sucursal||"",autor:(ED.autor||"").trim(),w:ED.w,h:ED.h,items:ED.items.map(clean).filter(Boolean),updatedAt:Date.now()});saveDraft();edMsg(copy?"Copia guardada.":"Guardado.")}
+ catch(e){edMsg(e&&e.code==="invalid_argument"?"No se pudo guardar: tu acceso es de solo lectura o el plot es demasiado grande.":e&&e.code==="quota_exceeded"?"Se llenó el espacio de guardado. Borra plots que ya no uses.":"No se pudo guardar. Intenta de nuevo en un momento.")}
+}
+
+async function exportPDF(){
+ if(!DL){edMsg("La descarga de archivos no está disponible en esta vista.");return}
+ if(!window.jspdf){edMsg("No cargó el generador de PDF. Recarga la página.");return}
+ edMsg("Generando PDF…");
+ try{
+  const sc=2,svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ED.w} ${ED.h}" width="${ED.w*sc}" height="${ED.h*sc}">${plotInner(ED,"print",false)}</svg>`;
+  const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)});
+  const cv=document.createElement("canvas");cv.width=ED.w*sc;cv.height=ED.h*sc;cv.getContext("2d").drawImage(img,0,0);
+  const png=cv.toDataURL("image/png");
+  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+  const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const S=SUCURSALES.find(s=>s.id===ED.sucursal),nombre=(ED.nombre||"").trim()||"Plot sin nombre";
+  doc.setFont("helvetica","bold");doc.setFontSize(17);doc.setTextColor(20,20,20);doc.text("LIGHT JOCKEYS · Plot de luces",12,14);
+  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(90,90,90);
+  doc.text([nombre,S?S.nombre:"",ED.autor?"Dibujado por "+ED.autor:"",new Date().toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"})].filter(Boolean).join("   ·   "),12,21);
+  const mw=192,mh=172,k=Math.min(mw/ED.w,mh/ED.h),iw=ED.w*k,ih=ED.h*k;
+  doc.addImage(png,"PNG",12,27,iw,ih);doc.setDrawColor(190,190,190);doc.rect(12,27,iw,ih);
+  let x0=214,y=32;const T=THEMES.print,c=counts(ED);
+  doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(20,20,20);doc.text("Simbología",x0,y);y+=7;
+  doc.setFont("helvetica","normal");doc.setFontSize(9.5);
+  const present=ETYPES.filter(t=>t!=="zona"&&t!=="texto"&&ED.items.some(i=>i.t===t));
+  present.forEach(t=>{const cx=x0+4,cy=y-1.2;doc.setLineWidth(.4);doc.setDrawColor(...rgb(T.st.ok));doc.setFillColor(...rgb(T.st.ok));
+   if(t==="beam"){doc.circle(cx,cy,2.4,"S");doc.circle(cx,cy,.8,"F")}
+   else if(t==="flasher")doc.rect(cx-3,cy-1.3,6,2.6);
+   else if(t==="blinder"){doc.rect(cx-2.5,cy-2.5,5,5);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>doc.circle(cx+a,cy+b,.6,"F"))}
+   else if(t==="blinder2"){doc.rect(cx-2.7,cy-2.7,5.4,5.4);doc.line(cx,cy-2.7,cx,cy+2.7);doc.line(cx-2.7,cy,cx+2.7,cy)}
+   else if(t==="laser"){doc.setDrawColor(...rgb(T.laser));doc.setLineWidth(1);doc.line(cx-4,cy,cx+4,cy)}
+   else if(t==="lztri"){doc.setFillColor(...rgb(T.laser));doc.triangle(cx,cy-2.2,cx+2,cy+1.6,cx-2,cy+1.6,"F")}
+   else if(t==="truss"){doc.setDrawColor(...rgb(T.truss));doc.rect(cx-4,cy-1,8,2)}
+   doc.setTextColor(40,40,40);doc.text(t==="truss"?"Truss":ENOM[t],x0+11,y);y+=7});
+  y+=3;doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("Estado",x0,y);y+=7;doc.setFont("helvetica","normal");doc.setFontSize(9.5);
+  [["ok","Funciona"],["int","Intermitente"],["rep","En reparación"]].forEach(([k2,l])=>{doc.setFillColor(...rgb(T.st[k2]));doc.circle(x0+4,y-1.2,1.6,"F");doc.setTextColor(40,40,40);doc.text(l,x0+11,y);y+=6});
+  y+=4;doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("Equipo",x0,y);y+=7;
+  FIXT.filter(t=>c[t]).forEach(t=>{const q=c[t];doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(30,30,30);doc.text(`${ENOMP[t]}: ${q.tot}`,x0,y);y+=4.5;
+   doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(110,110,110);doc.text(`${q.ok} funcionan · ${q.int} intermitentes · ${q.rep} en reparación`,x0,y);y+=6.5});
+  doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text("Manual de Movimientos LJ",12,204);
+  const slug=nombre.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"plot";
+  await DL.save({filename:`${slug}.pdf`,data:doc.output("blob")});edMsg("PDF listo.");
+ }catch(e){edMsg(e&&e.code==="declined"?"Descarga cancelada.":e&&e.code==="rate_limited"?"Ya hay una descarga pendiente. Intenta en un momento.":e&&e.code==="host_unavailable"?"Esta app no puede guardar archivos. Ábrelo en un navegador o computadora.":"No se pudo generar el PDF.")}
+}
+
+/* ===== ARCHIVO .ljplot.json E IMPORTAR EN SUCURSAL ===== */
+const slugOf=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"plot";
+const clampSize=(v,d)=>Math.max(200,Math.min(4000,+v||d));
+function plotFile(P){return JSON.stringify({formato:"lj-plot",version:1,nombre:P.nombre||"",sucursal:P.sucursal||"",autor:P.autor||"",w:P.w,h:P.h,
+ simbologia:{beam:"Beam",flasher:"Flasher",blinder:"Cegadora",blinder2:"Cegadora modelo 2",laser:"Barra láser",lztri:"Láser triángulo",truss:"Truss",zona:"Zona",texto:"Texto"},
+ estados:{ok:"Funciona",int:"Intermitente",rep:"En reparación"},items:P.items.map(clean).filter(Boolean)},null,1)}
+function parsePlotFile(text){let d;try{d=JSON.parse(text)}catch(e){throw"El archivo no es un plot válido (no se pudo leer)."}
+ if(!d||!Array.isArray(d.items))throw"El archivo no tiene equipos de plot.";
+ const items=d.items.slice(0,2000).map(clean).filter(Boolean);if(!items.length)throw"El archivo no tiene equipos reconocibles.";
+ return{nombre:String(d.nombre||"").slice(0,60),sucursal:SUCURSALES.some(s=>s.id===d.sucursal)?d.sucursal:"",autor:String(d.autor||"").slice(0,40),w:clampSize(d.w,880),h:clampSize(d.h,560),items}}
+async function downloadFile(P){if(!DL)return"La descarga de archivos no está disponible en esta vista.";
+ try{await DL.save({filename:slugOf(P.nombre)+".ljplot.json",data:plotFile(P)});return"Archivo listo."}
+ catch(e){return e&&e.code==="declined"?"Descarga cancelada.":e&&e.code==="host_unavailable"?"Esta app no puede guardar archivos. Ábrelo en un navegador o computadora.":"No se pudo descargar el archivo."}}
+
+let SUCPLOTS=null,impMsg="",clearAsk=false;
+function sanitizePlot(d){return{nombre:String(d.nombre||"").slice(0,60),autor:String(d.autor||"").slice(0,40),w:clampSize(d.w,880),h:clampSize(d.h,560),items:(Array.isArray(d.items)?d.items:[]).slice(0,2000).map(clean).filter(Boolean),updatedAt:+d.updatedAt||0}}
+function plotDataHTML(d,S_){
+ const c=counts(d),k=FIXT.filter(t=>c[t]),f=d.updatedAt?new Date(d.updatedAt).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"}):"";
+ return`<section class="plot"><div class="psvg"><svg viewBox="0 0 ${d.w} ${d.h}" role="img" aria-label="Plot de luces de ${esc(S_.venue||S_.nombre)}, vista desde arriba">${plotInner({...d,sel:new Set(),sym:"none"},"dark",false)}</svg></div>
+<div class="pinfo"><h2>Plot de luces</h2><p class="lead">Importado${d.nombre?": "+esc(d.nombre):""}${d.autor?" · dibujado por "+esc(d.autor):""}${f?" · "+f:""}. Vista desde arriba.</p>
+<div class="legend">${Object.values(ST).map(s=>`<span><i style="border-color:${s.c}"></i>${s.l}</span>`).join("")}<span><i class="lz"></i>Láser</span></div>
+${k.length?`<div class="tblw"><table><thead><tr><th>Equipo</th><th>Total</th><th>Funciona</th><th>Interm.</th><th>Reparación</th></tr></thead><tbody>${k.map(t=>`<tr><td>${ENOMP[t]}</td><td>${c[t].tot}</td><td style="color:${ST.ok.c}">${c[t].ok}</td><td style="color:${ST.int.c}">${c[t].int||"–"}</td><td style="color:${ST.rep.c}">${c[t].rep||"–"}</td></tr>`).join("")}</tbody></table></div>`:""}</div></section>`}
+function currentSucPlot(S_){const imp=SUCPLOTS&&SUCPLOTS[S_.id];if(imp)return{...imp,sucursal:S_.id};if(S_.plot){const t=fromSuc(S_);return{...t,nombre:"Plot "+S_.nombre,autor:S_.plot.autor||"",sucursal:S_.id}}return null}
+function renderSucPlot(){
+ const el=$("#suc-plot");if(!el)return;const S_=SUCURSALES.find(s=>s.id===suc);if(!S_)return;
+ const imp=SUCPLOTS&&SUCPLOTS[S_.id],cur=currentSucPlot(S_);
+ let h=imp?plotDataHTML(imp,S_):S_.plot?plotHTML(S_):`<section class="rules"><h2>Plot de luces</h2><p class="lead" style="margin-top:8px">Esta sucursal todavía no tiene plot. Impórtalo aquí abajo.</p></section>`;
+ const opts=(SAVED||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.nombre||"Plot sin nombre")}${d.sucursal===S_.id?" · esta sucursal":""}</option>`).join("");
+ h+=`<section class="rules" style="display:flex;flex-direction:column;gap:12px"><div><h2>Importar plot</h2><p class="lead">Carga el archivo .ljplot.json que sale de la pestaña Crear plot, o elige uno de los plots guardados. ${LOCAL_MODE?"Reemplaza el plot que se muestra arriba en este dispositivo.":"Reemplaza el plot que se muestra arriba para todos en "+esc(S_.nombre)+"."}</p></div>
+ ${DB?`<div class="row2"><button class="btn pri" type="button" id="imp-filebtn">Importar archivo…</button><input id="imp-file" type="file" accept=".json,application/json" hidden>
+ ${opts?`<select id="imp-saved" style="max-width:260px">${opts}</select><button class="btn" type="button" id="imp-use">Usar este plot guardado</button>`:""}</div>`:`<p class="hint" style="margin:0">Para importar, abre el sitio con tu cuenta de claude.ai.</p>`}
+ <div class="row2">${cur?`<button class="btn" type="button" id="imp-edit">Abrir en el editor</button><button class="btn" type="button" id="imp-dl">Descargar archivo</button>`:""}
+ ${imp&&DB?`<button class="btn" type="button" id="imp-clear" style="color:#ff9aa5">${clearAsk?"Toca otra vez para quitarlo":"Quitar plot importado"}</button>`:""}</div>
+ <div class="msg" role="status">${esc(impMsg)}</div></section>`;
+ el.innerHTML=h;
+ const say=t=>{impMsg=t;renderSucPlot()};
+ const write=async d=>{try{await DB.collection("sucursales").doc(S_.id).set({...d,items:d.items.map(clean).filter(Boolean),sucursal:S_.id,updatedAt:Date.now()});clearAsk=false;say("Plot importado en "+S_.nombre+".")}
+  catch(e){say(e&&e.code==="invalid_argument"?"No se pudo importar: tu acceso es de solo lectura o el plot es demasiado grande.":"No se pudo importar. Intenta de nuevo.")}};
+ const q=id=>el.querySelector("#"+id);
+ if(q("imp-filebtn"))q("imp-filebtn").onclick=()=>q("imp-file").click();
+ if(q("imp-file"))q("imp-file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await write(parsePlotFile(await f.text()))}catch(err){say(typeof err==="string"?err:"No se pudo leer el archivo.")}};
+ if(q("imp-use"))q("imp-use").onclick=()=>{const d=(SAVED||[]).find(x=>x.id===q("imp-saved").value);if(d)write(sanitizePlot(d))};
+ if(q("imp-edit"))q("imp-edit").onclick=()=>{const keep=ED?{tool:ED.tool,sym:ED.sym,filaT:ED.filaT,filaN:ED.filaN}:{};ED={...newED(),...keep,...cur,id:null,items:cur.items.map(clean).filter(Boolean)};saveDraft();view="plot";render();window.scrollTo(0,0)};
+ if(q("imp-dl"))q("imp-dl").onclick=async()=>say(await downloadFile(cur));
+ if(q("imp-clear"))q("imp-clear").onclick=async()=>{if(!clearAsk){clearAsk=true;renderSucPlot();return}clearAsk=false;try{await DB.collection("sucursales").doc(S_.id).delete();say("Se quitó el plot importado.")}catch(e){say("No se pudo quitar. Puede que tu acceso sea de solo lectura.")}};
+}
+
+function pt(e){const svg=$("#ed-svg"),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return{x:p.x,y:p.y}}
+function initEditor(){
+ if(!ED){ED=loadDraft();if(!ED){ED=newED();Object.assign(ED,tplMarco(),{nombre:"Ejemplo: marco simétrico"})}}
+ syncInputs();changed();renderSaved();
+ const svg=$("#ed-svg");
+ document.querySelectorAll("#ed-tools .tool").forEach(b=>b.onclick=()=>{ED.tool=b.dataset.tool;ED.filaStart=null;syncInputs();drawEd()});
+ $("#ed-filat").onchange=e=>ED.filaT=e.target.value;
+ $("#ed-filan").onchange=e=>{ED.filaN=Math.max(2,Math.min(40,+e.target.value||6));e.target.value=ED.filaN};
+ $("#ed-sym").onchange=e=>{ED.sym=e.target.value;drawEd()};
+ document.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>runOp(b.dataset.op));
+ $("#ed-undo").onclick=undo;$("#ed-redo").onclick=redo;
+ $("#ed-size").onchange=e=>{const v=e.target.value;if(v==="h"){ED.w=880;ED.h=560}else if(v==="v"){ED.w=880;ED.h=1060}changed()};
+ $("#ed-tpl").onchange=e=>{const v=e.target.value;e.target.value="";if(!v)return;pushUndo();
+  const t=v==="blank"?{w:ED.w,h:ED.h,items:[]}:v==="marco"?tplMarco():fromSuc(SUCURSALES.find(s=>"suc:"+s.id===v));
+  ED.w=t.w;ED.h=t.h;ED.items=t.items;ED.sel.clear();ED.id=null;if(v.startsWith("suc:")){const S=SUCURSALES.find(s=>"suc:"+s.id===v);ED.sucursal=S.id;ED.nombre="Plot "+S.nombre}syncInputs();changed();edMsg("Plantilla cargada. Al guardar se crea un plot nuevo.")};
+ $("#ed-nombre").onchange=e=>{ED.nombre=e.target.value;saveDraft()};
+ $("#ed-suc").onchange=e=>{ED.sucursal=e.target.value;saveDraft()};
+ $("#ed-autor").onchange=e=>{ED.autor=e.target.value;saveDraft()};
+ $("#ed-save").onclick=()=>savePlot(false);$("#ed-copy").onclick=()=>savePlot(true);
+ $("#ed-new").onclick=()=>{pushUndo();const keep={tool:ED.tool,sym:ED.sym,filaT:ED.filaT,filaN:ED.filaN,w:ED.w,h:ED.h,undo:ED.undo};ED={...newED(),...keep};syncInputs();changed();edMsg("Plot nuevo en blanco.")};
+ $("#ed-pdf").onclick=exportPDF;
+ $("#ed-file").onclick=async()=>edMsg(await downloadFile(ED));
+ $("#ed-openf").onclick=()=>$("#ed-openinp").click();
+ $("#ed-openinp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const d=parsePlotFile(await f.text());pushUndo();Object.assign(ED,d,{id:null});ED.sel.clear();syncInputs();changed();edMsg("Archivo abierto: "+(d.nombre||f.name)+". Al guardar se crea un plot nuevo.")}catch(err){edMsg(typeof err==="string"?err:"No se pudo leer el archivo.")}};
+ svg.addEventListener("pointerdown",e=>{const p=pt(e),g=e.target.closest("[data-id]");
+  if(ED.tool==="select"){
+   if(g){const id=g.dataset.id;if(e.shiftKey){ED.sel.has(id)?ED.sel.delete(id):ED.sel.add(id)}else if(!ED.sel.has(id))ED.sel=new Set([id]);
+    drag={mode:"move",p0:p,orig:new Map(selItems().map(i=>[i.id,[i.x,i.y]])),moved:false,before:JSON.stringify(ED.items)}}
+   else{if(!e.shiftKey)ED.sel.clear();drag={mode:"box",p0:p,p1:p,add:new Set(ED.sel)}}
+   svg.setPointerCapture(e.pointerId);drawEd();renderProps();
+  }else if(ED.tool==="fila"){const q={x:snapv(p.x),y:snapv(p.y)};
+   if(!ED.filaStart){ED.filaStart=q;ED.hover=p;drawEd()}
+   else{pushUndo();const made=[];fila(ED.filaStart.x,ED.filaStart.y,q.x,q.y,Math.max(2,ED.filaN|0)).forEach(([x,y])=>made.push(...placeSym(defaults(ED.filaT,x,y))));ED.sel=new Set(made.map(i=>i.id));ED.filaStart=null;changed()}
+  }else{pushUndo();const made=placeSym(defaults(ED.tool,snapv(p.x),snapv(p.y)));ED.sel=new Set(made.map(i=>i.id));changed()}
+ });
+ svg.addEventListener("pointermove",e=>{const p=pt(e);
+  if(ED.tool==="fila"&&ED.filaStart){ED.hover=p;drawEd();return}
+  if(!drag)return;
+  if(drag.mode==="move"){const dx=snapv(p.x-drag.p0.x),dy=snapv(p.y-drag.p0.y);if(!dx&&!dy&&!drag.moved)return;
+   if(!drag.moved){pushUndo(drag.before);drag.moved=true}
+   drag.orig.forEach(([x,y],id)=>{const it=byId(id);if(it){it.x=x+dx;it.y=y+dy}});drawEd()}
+  else{drag.p1=p;const x1=Math.min(drag.p0.x,p.x),x2=Math.max(drag.p0.x,p.x),y1=Math.min(drag.p0.y,p.y),y2=Math.max(drag.p0.y,p.y);
+   ED.sel=new Set([...drag.add,...ED.items.filter(i=>i.x>=x1&&i.x<=x2&&i.y>=y1&&i.y<=y2).map(i=>i.id)]);drawEd()}
+ });
+ const end=()=>{if(!drag)return;const d=drag;drag=null;if(d.mode==="move"&&d.moved)changed();else{drawEd();renderProps()}};
+ svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);
+}
+document.addEventListener("keydown",e=>{
+ if(view!=="plot"||!ED)return;const tag=(e.target.tagName||"").toLowerCase();if(["input","select","textarea"].includes(tag))return;
+ const k=e.key,mod=e.ctrlKey||e.metaKey,lk=k.toLowerCase();
+ if(mod&&lk==="z"){e.preventDefault();e.shiftKey?redo():undo();return}
+ if(mod&&lk==="y"){e.preventDefault();redo();return}
+ if(mod&&lk==="a"){e.preventDefault();ED.sel=new Set(ED.items.map(i=>i.id));drawEd();renderProps();return}
+ if(mod&&lk==="d"){e.preventDefault();runOp("dup");return}
+ if(k==="Delete"||k==="Backspace"){if(ED.sel.size){e.preventDefault();delSel()}return}
+ if(k==="Escape"){ED.filaStart=null;ED.sel.clear();drawEd();renderProps();return}
+ const mv={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[k];
+ if(mv&&ED.sel.size){e.preventDefault();const st=e.shiftKey?GRID*5:GRID;pushUndo();selItems().forEach(i=>{i.x+=mv[0]*st;i.y+=mv[1]*st});changed()}
+});
+/* Fuera de claude.ai (GitHub Pages): guardado en este dispositivo y descargas normales */
+const LOCAL_MODE=!(window.claude&&window.claude.use);
+const LOCAL={
+ downloads:{save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:"saved"}}},
+ db:(()=>{const subs={},key=c=>"lj-db-"+c;
+  const read=c=>{try{return JSON.parse(localStorage.getItem(key(c))||"{}")}catch(e){return{}}};
+  const write=(c,m)=>{try{localStorage.setItem(key(c),JSON.stringify(m))}catch(e){throw{code:"quota_exceeded"}}(subs[c]||[]).forEach(f=>f())};
+  const snap=(c,ord)=>{let docs=Object.entries(read(c)).map(([id,d])=>({id,exists:true,data:()=>d,metadata:{fromCache:false}}));if(ord)docs.sort((a,b)=>(+b.data()[ord]||0)-(+a.data()[ord]||0));return{docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false}}};
+  const coll=(c,ord)=>({orderBy:f=>coll(c,f),limit:()=>coll(c,ord),
+   onSnapshot:next=>{const f=()=>next(snap(c,ord));(subs[c]=subs[c]||[]).push(f);setTimeout(f,0);return()=>{subs[c]=subs[c].filter(x=>x!==f)}},
+   doc:id=>({set:async d=>{const m=read(c);m[id]=JSON.parse(JSON.stringify(d));write(c,m)},delete:async()=>{const m=read(c);delete m[id];write(c,m)}})});
+  return{collection:c=>coll(c)}})()
+};
+const useCap=n=>LOCAL_MODE?Promise.resolve(LOCAL[n]||null):window.claude.use(n);
+{
+ useCap("db").then(db=>{DB=db;if(!db){savedErr="Guardar no está disponible en esta vista. Abre el sitio con tu cuenta de claude.ai.";renderSaved();return}
+  const t=setTimeout(()=>{if(SAVED===null){savedErr="No se pudo conectar con los plots guardados todavía.";renderSaved()}},10000);
+  db.collection("plots").orderBy("updatedAt","desc").limit(200).onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(t);SAVED=s.docs.map(d=>({id:d.id,...d.data()}));savedErr="";renderSaved();renderSucPlot()},
+   ()=>{clearTimeout(t);savedErr="No se pudieron cargar los plots guardados.";renderSaved()});
+  db.collection("sucursales").onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=sanitizePlot(d.data())});SUCPLOTS=m;renderSucPlot()},()=>{});
+  renderSucPlot()});
+ useCap("downloads").then(d=>{DL=d});
+}
+
+if(!reduce)B=.6;else B=1.3;
+render();
+</script>
+
+</body></html>
