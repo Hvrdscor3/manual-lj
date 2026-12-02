@@ -317,6 +317,12 @@ function draw3D(v,B){
   if(fx.s==="rep"){heads.push([a,"#ff4d5e",1]);return}
   let I=ef(B,fx.idx,n);if(fx.s==="int"&&Math.sin(B*7.3+fx.idx*2.1)<-.55)I=0;
   const [u,vv]=f(t,fx.idx,n,fx.k),hp=hitRoom(fx.p,aim(fx,u,vv),R),b=P(hp);heads.push([a,col,I]);if(!b||I<=0)return;
+  if(kindOf(fx.m)==="laser10"){/* Sauron 10: láser de 10 W. Abanico de rayos más brillantes que las barras, siempre por encima del público */
+   const vl=Math.max(vv,.02),nR=9,ab=.25+.2*S(TAU*B/8+fx.idx);
+   for(let j=0;j<nR;j++){const q2=P(hitRoom(fx.p,aim(fx,u+(j/(nR-1)-.5)*ab*2,vl+.03*S(TAU*B/2+j)),R));if(!q2)continue;const c2=cols[(fx.idx+j)%cols.length];
+    ctx.lineWidth=3;ctx.strokeStyle=rgba(c2,.35*I);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(q2.x,q2.y);ctx.stroke();
+    ctx.lineWidth=1.4;ctx.strokeStyle=rgba(c2,I);ctx.stroke();ctx.fillStyle=rgba("#ffffff",.9*I);ctx.beginPath();ctx.arc(q2.x,q2.y,2.2,0,TAU);ctx.fill()}
+   ctx.lineWidth=Math.max(1.5,.05*a.s);ctx.strokeStyle=`hsla(${(B*120+fx.idx*60)%360},100%,60%,.9)`;ctx.beginPath();ctx.arc(a.x,a.y,Math.max(4,.15*a.s),0,TAU);ctx.stroke();return}
   if(kindOf(fx.m)==="laserhead"){/* Sauron Lite: haces tenues cuya forma cambia al azar cada 2 tiempos (abanico, aro o racimo), más el aro LED */
    const sl=Math.floor(B/2),rnd=k=>{const x=Math.sin((sl*7.13+fx.idx*3.71+k*1.97)*43758.5453);return x-Math.floor(x)};
    const nR=3+Math.floor(rnd(1)*5),forma=Math.floor(rnd(2)*3),ab=.06+rnd(3)*.14,gir=TAU*rnd(4)+B*.6*(rnd(5)-.5),vl=Math.max(vv,-.05);
@@ -328,7 +334,7 @@ function draw3D(v,B){
     ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(q2.x+nx*w,q2.y+ny*w);ctx.lineTo(q2.x-nx*w,q2.y-ny*w);ctx.closePath();ctx.fill();
     ctx.fillStyle=rgba(c2,.3*I);ctx.beginPath();ctx.arc(q2.x,q2.y,Math.max(1.5,w*.8),0,TAU);ctx.fill()}
    ctx.lineWidth=Math.max(1.5,.05*a.s);ctx.strokeStyle=`hsla(${(B*120+fx.idx*60)%360},100%,60%,.9)`;ctx.beginPath();ctx.arc(a.x,a.y,Math.max(4,.15*a.s),0,TAU);ctx.stroke();return}
-  const kd=kindOf(fx.m||"beam"),M=fx.m==="elite"?[.035,.55,.16,1.3,.8]:fx.m==="alpha150"?[.13,.42,.1,1.3,.55]:({beam:[.07,.5,.13,1.4,.7],spot:[.11,.42,.1,1.3,.55],wash:[.26,.2,.05,1.7,.45]}[kd]||[.07,.5,.13,1.4,.7]);
+  const kd=kindOf(fx.m||"beam"),M=fx.m==="elite"?[.035,.55,.16,1.3,.8]:fx.m==="alpha150"?[.24,.3,.07,1.7,.5]:({beam:[.07,.5,.13,1.4,.7],spot:[.22,.3,.07,1.6,.5],wash:[.34,.18,.04,1.8,.42]}[kd]||[.07,.5,.13,1.4,.7]);
   const len=Math.hypot(...V3.sub(hp,fx.p)),w1=Math.max(2,(M[0]*len+.05)*b.s),w0=Math.max(1,(kd==="wash"?.15:.05)*a.s);
   const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
   const g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,rgba(col,M[1]*I*hz));g.addColorStop(1,rgba(col,M[2]*I*hz));
@@ -523,7 +529,7 @@ const FIXT=["beam","flasher","blinder","blinder2","laser","lztri","humo"];
 const ENOM={beam:"Beam",flasher:"Flasher",blinder:"Cegadora",blinder2:"Cegadora mod. 2",laser:"Láser de abanico",lztri:"Barra de 6 láseres",humo:"Máquina de humo",truss:"Truss",zona:"Zona",texto:"Texto"};
 const ENOMP={beam:"Beams",flasher:"Flashers",blinder:"Cegadoras",blinder2:"Cegadoras mod. 2",laser:"Láseres de abanico",lztri:"Barras de 6 láseres",humo:"Máquinas de humo"};
 /* Modelos por tipo de equipo (el primero es el predeterminado) */
-const MODELOS={beam:[["beam","Beam genérico"],["elite","Sunstar Elite Beam"],["alpha150","Sunstar Alpha Spot 150"],["sauron","Sunstar Sauron Lite (láser)"],["spot","Spot genérico"],["wash","Wash genérico"]],flasher:[["barra","Flasher de barra"],["strobe","Strobe LED"]],
+const MODELOS={beam:[["beam","Beam genérico"],["elite","Sunstar Elite Beam"],["alpha150","Sunstar Alpha Spot 150"],["sauron","Sunstar Sauron Lite"],["sauron10","Sunstar Sauron 10 (láser 10 W)"],["spot","Spot genérico"],["wash","Wash genérico"]],flasher:[["barra","Flasher de barra"],["strobe","Strobe LED"]],
  blinder:[["4f","Cegadora 4 focos"],["2f","Cegadora 2 focos"],["rigel200","Sunstar Rigel 200"]],blinder2:[["matriz","Cegadora matriz"],["8f","Cegadora 8 focos"],["hidra","Sunstar Hidra RS"]],
  humo:[["antari","Máquina de humo Antari"]],
  laser:[["abanico","Láser de abanico"]],lztri:[["barra6","Barra de 6 láseres genérica"],["triton","Sunstar Triton RGB"]]};
@@ -536,9 +542,10 @@ const CATALOGO={
  hidra:{kind:"hidra",tipo:"Cegadora (blinder) de 4 celdas, blanco cálido y frío",spec:"4 LED COB (la ficha dice 200 W y también 4 × 100 W) · 49° con ajuste lateral · IP65 · DMX 12 canales",url:"https://sunstar.com.mx/product/hidra-rs/"},
  antari:{kind:"humo",tipo:"Máquina de humo",spec:"Modelo exacto de Antari por confirmar",url:""},
  triton:{kind:"triton",tipo:"Barra de 6 láseres RGB con paneo independiente",spec:"6 láseres RGB de 1 W · tilt y 6 paneos independientes · DMX 14/35 canales",url:"https://sunstar.com.mx/product/triton/"}};
+CATALOGO.sauron10={kind:"laser10",tipo:"Cabeza móvil láser RGB de 10 W con aro LED",spec:"Láser RGB 10 W (R 3 W · G 3 W · B 4 W) · 128 patrones · tilt 270° (la ficha dice pan 50°, por confirmar) · DMX 32/49 canales · ILDA",url:"https://sunstar.com.mx/product/sauron-10/"};
 const kindOf=m=>(CATALOGO[m]&&CATALOGO[m].kind)||m;
 /* Modelos propios: los agrega el equipo (buscador con IA o a mano). Viajan dentro de cada plot en "modelos". */
-const KINDS={beam:[["beam","Beam (haz muy cerrado)"],["spot","Spot (gobos, haz medio)"],["wash","Wash (luz abierta)"],["laserhead","Cabeza láser"]],flasher:[["barra","Barra flasher"],["strobe","Strobe"]],
+const KINDS={beam:[["beam","Beam (haz muy cerrado)"],["spot","Spot (gobos, haz medio)"],["wash","Wash (luz abierta)"],["laserhead","Cabeza de efecto (haces tenues)"],["laser10","Cabeza láser potente"]],flasher:[["barra","Barra flasher"],["strobe","Strobe"]],
  blinder:[["4f","Cegadora de 4 focos"],["2f","Cegadora de 2 focos"],["8f","Cegadora de 8 focos"],["matriz","Cegadora matriz"],["rigel","Barra cegadora con LED RGB"],["hidra","Cegadora de 4 celdas COB"]],
  laser:[["abanico","Láser de abanico (un cañón)"]],lztri:[["barra6","Barra de varios láseres fijos"],["triton","Barra de láseres con paneo independiente"]],humo:[["humo","Humo o haze"]]};
 KINDS.blinder2=KINDS.blinder;
