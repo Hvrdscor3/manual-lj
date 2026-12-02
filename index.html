@@ -463,7 +463,7 @@ function editorHTML(){
  const tools=["select","beam","flasher","blinder","blinder2","laser","lztri","truss","zona","texto","fila"];
  const sucOpts=`<option value="">Sin sucursal</option>`+SUCURSALES.map(s=>`<option value="${s.id}">${esc(s.nombre)}</option>`).join("");
  const tpls=`<option value="">Plantilla…</option><option value="blank">En blanco</option><option value="marco">Marco simétrico</option>`+SUCURSALES.filter(s=>s.plot).map(s=>`<option value="suc:${s.id}">Plot de ${esc(s.nombre)}</option>`).join("");
- return`<section><h1>Crear plot</h1><p class="lead">Coloca los equipos, ordénalos con las herramientas de simetría, márcalos por estado y guarda el plot para que lo vea todo el equipo. Se exporta en PDF.</p></section>
+ return`<section><h1>Crear plot</h1><p class="lead">Coloca los equipos, ordénalos con las herramientas de simetría, márcalos por estado y ${LOCAL_MODE?"guárdalo. Para compartirlo, descarga el archivo .ljplot.json e impórtalo en la sucursal":"guarda el plot para que lo vea todo el equipo"}. Se exporta en PDF.</p></section>
 <div class="ed">
  <aside class="edside">
   <h4>Herramientas</h4>
