@@ -190,17 +190,17 @@ const SUCURSALES=[
   {nombre:"Cruce PDC",momento:"Drop",mov:"cruce",beats:2,colores:["Blanco","Rojo"],efecto:"strobe",nota:"Cruza el truss derecho contra el inferior (son los más completos). Flashers máximo 8 compases."},
   {nombre:"Frente al público",momento:"Breakdown",mov:"fan",beats:16,colores:["Magenta","Violeta"],efecto:"respira",nota:"Solo los 4 beams del truss frontal abren el fan hacia la pista; el perímetro queda en color fijo bajo."},
   {nombre:"Botella PDC",momento:"VIP / cumpleaños",mov:"foco",beats:8,colores:["Ámbar"],efecto:"pulso",nota:"Foco con los beams del truss derecho y los 2 blinders que funcionan al golpe."}]},
- {id:"satelite",nombre:"Satélite",cabezas:7,equipo:"20 Elite Beam · 6 Alpha Spot 150 · 6 Rigel 200 · 56 Triton RGB · 2 cegadoras modelo 2 · 5 equipos por identificar",
-  plot:{autor:"Light Jockeys",vb:[0,0,880,500],lzModel:"triton",
-   tipos:{beam:"Beams y spots",lzbar:"Triton RGB (6 láseres)",blinder:"Rigel 200",blinder2:"Cegadoras (modelo 2)"},
+ {id:"satelite",nombre:"Satélite",cabezas:7,equipo:"20 Elite Beam · 6 Alpha Spot 150 · 4 Sauron Lite · 6 Rigel 200 · 2 Hidra RS · 8 barras Triton RGB (48 láseres) · 1 máquina de humo Antari",
+  plot:{autor:"Light Jockeys",vb:[0,0,880,500],lzModel:"triton",humo:[[48,383,null,"antari"]],
+   tipos:{beam:"Elite Beam, Alpha Spot y Sauron",lzbar:"Triton RGB (6 láseres)",blinder:"Rigel 200",blinder2:"Hidra RS",humo:"Máquina de humo"},
    zonas:[[692,150,140,170,"CABINA DJ"]],
    textos:[[400,250,"PISTA",1]],
    beam:[...[[95,62],[176,79],[273,70],[326,70],[387,70],[433,79],[502,79],[559,79],[634,106],[634,176],[634,229],[634,308],[176,405],[264,396],[317,405],[370,405],[427,405],[484,405],[546,405],[88,396]].map(([x,y])=>[x,y,null,"elite"]),
-    [48,383],...[[493,42],[631,42],[748,59],[480,341],[616,367],[739,385]].map(([x,y])=>[x,y,null,"alpha150"]),[59,158],[59,295],[722,194],[728,282]],
-   lzbar:[...fila(92,128,92,220,7),...fila(92,242,92,334,7),...fila(576,128,576,240,7),...fila(594,253,594,341,7),...fila(220,180,319,180,7),...fila(385,172,488,172,7),...fila(235,312,337,312,7),...fila(411,286,513,286,7)],
+    ...[[493,42],[631,42],[748,59],[480,341],[616,367],[739,385]].map(([x,y])=>[x,y,null,"alpha150"]),...[[59,158],[59,295],[722,194],[728,282]].map(([x,y])=>[x,y,null,"sauron"])],
+   lzbar:[[92,128,92,220],[92,242,92,334],[576,128,576,240],[594,253,594,341],[220,180,319,180],[385,172,488,172],[235,312,337,312],[411,286,513,286]],
    blinder:[[669,44],[150,123],[440,114],[370,326],[150,359],[651,403]].map(([x,y])=>[x,y,null,"rigel200"]),
-   blinder2:[[766,189],[766,251]]},
-  avisos:["La cabina está del lado derecho: los 4 beams de ese lado y los de la cabina nunca apuntan a la cara del DJ.","Láseres siempre por encima de las cabezas o al piso, nunca a la altura de los ojos.","Son 56 barras láser: úsalas por grupos (verticales contra horizontales), no todas al mismo tiempo, para que el drop tenga a dónde crecer.","No hay equipos marcados con falla en este plot. Si alguno falla, avísalo para actualizarlo."],
+   blinder2:[[766,189,null,"hidra"],[766,251,null,"hidra"]]},
+  avisos:["La cabina está del lado derecho: los 4 beams de ese lado y los de la cabina nunca apuntan a la cara del DJ.","Láseres siempre por encima de las cabezas o al piso, nunca a la altura de los ojos.","Son 56 barras láser: úsalas por grupos (verticales contra horizontales), no todas al mismo tiempo, para que el drop tenga a dónde crecer.","Las 4 Sauron Lite son cabezas láser: mismas reglas que los láseres, nunca a la altura de los ojos.","Las Hidra RS de la cabina y las Rigel 200 son para remates: golpe del drop y cierre de frase.","No hay equipos marcados con falla en este plot. Si alguno falla, avísalo para actualizarlo."],
   escenas:[
   {nombre:"Túnel láser",momento:"Breakdown",mov:"fan",beats:16,colores:["Cian","Azul"],efecto:"respira",nota:"Las 4 filas horizontales de láser en abanico lento; beams quietos en color bajo."},
   {nombre:"Ola espejo",momento:"Hora pico",mov:"ola",beats:4,colores:["Magenta","Cian"],efecto:"fijo",nota:"Fila de arriba y fila de abajo hacen la ola al mismo tiempo, viajando hacia la cabina."},
@@ -274,12 +274,13 @@ function rigPlot(P){const s=12/Math.max(P.w,P.h),W=P.w*s,D=P.h*s,H=4,yT=H-.4,C=[
   return{p:[x,yT,z],...f,k:Math.max(-1,Math.min(1,off/(half||1))),ang:Math.atan2(z-C[2],x-C[0]),s:i.s,m:modelOf(i)}});
  fx.sort((a,b)=>a.ang-b.ang).forEach((b,i)=>b.idx=i);
  const glow=P.items.filter(i=>["flasher","blinder","blinder2"].includes(i.t)).map(i=>({p:[i.x*s,yT,i.y*s],t:i.t,s:i.s,m:modelOf(i),v:(i.rot||0)%180!==0}));
- const lz=P.items.filter(i=>i.t==="laser"||i.t==="lztri").map(i=>{const x=i.x*s,z=i.y*s;return{p:[x,yT,z],...frame(x,z),t:i.t,m:modelOf(i),n:i.t==="lztri"?6:8,s:i.s,ang:Math.atan2(z-C[2],x-C[0])}});
+ const lz=P.items.filter(i=>i.t==="laser"||i.t==="lztri").map(i=>{const x=i.x*s,z=i.y*s,v=(i.rot||0)%180!==0;return{p:[x,yT,z],ax:v?[0,0,1]:[1,0,0],step:(i.len||100)*s/6,...frame(x,z),t:i.t,m:modelOf(i),n:i.t==="lztri"?6:8,s:i.s,ang:Math.atan2(z-C[2],x-C[0])}});
  lz.sort((a,b)=>a.ang-b.ang).forEach((e,i)=>e.idx=i);
  const lines=[];P.items.forEach(i=>{if(i.t==="laser"||i.t==="truss"){const L=(i.len||(i.t==="truss"?200:88))*s/2,v=(i.rot||0)%180!==0,x=i.x*s,z=i.y*s;lines.push([[v?x:x-L,yT+.05,v?z-L:z],[v?x:x+L,yT+.05,v?z+L:z],i.t])}});
- P.items.filter(i=>i.t==="lztri").forEach(i=>lines.push([[i.x*s-.08,yT,i.y*s],[i.x*s+.08,yT,i.y*s],"laser"]));
+ P.items.filter(i=>i.t==="lztri").forEach(i=>{const L=(i.len||100)*s/2,v=(i.rot||0)%180!==0,x=i.x*s,z=i.y*s;lines.push([[v?x:x-L,yT,v?z-L:z],[v?x:x+L,yT,v?z+L:z],"laser"])});
  const zonas=P.items.filter(i=>i.t==="zona").map(i=>({x:i.x*s,z:i.y*s,w:(i.w||160)*s,d:(i.h||100)*s,label:i.label||""}));
- return{W,D,H,fx,n:fx.length,glow,lz,lines,zonas,cam:{yaw:.55,pitch:.72,dist:Math.max(W,D)*1.35}}}
+ const humo=P.items.filter(i=>i.t==="humo"&&i.s!=="rep").map(i=>({p:[i.x*s,.3,i.y*s]}));
+ return{W,D,H,fx,n:fx.length,glow,lz,humo,lines,zonas,cam:{yaw:.55,pitch:.72,dist:Math.max(W,D)*1.35}}}
 function aim(f,u,v){return V3.norm(V3.add(V3.add(V3.mul(f.lat,u),V3.mul(f.fwd,.25+(v+1)*.6)),[0,-1+(v+1)*.9,0]))}
 function hitRoom(p,d,R){let t=1e9;const tr=(a,b,c)=>{if(Math.abs(b)>1e-6){const q=(a-c)/b;if(q>1e-4&&q<t)t=q}};
  tr(0,d[1],p[1]);tr(R.H,d[1],p[1]);tr(0,d[0],p[0]);tr(R.W,d[0],p[0]);tr(0,d[2],p[2]);tr(R.D,d[2],p[2]);return V3.add(p,V3.mul(d,t))}
@@ -304,15 +305,24 @@ function draw3D(v,B){
   const c=P([zn.x,0,zn.z]);if(c){ctx.fillStyle="#ffb547";ctx.fillText(zn.label,c.x,c.y+4)}});
  R.lines.forEach(([a,b,t])=>seg(a,b,t==="laser"?"#2f5a6e":"#3a4266",t==="laser"?2.5:3*sc));
  const n=R.n,cols=o.colores.map(c=>COLORES[c]||"#fff"),t=((B/o.beats)%1+1)%1,f=PAT[o.mov],ef=INT[o.efecto||"fijo"],heads=[];
+ /* Humo: nubes que salen de cada máquina y se reparten por la pista; con humo los haces se ven más */
+ const hayHumo=o.humo&&R.humo&&R.humo.length,hz=hayHumo?1.35:1;
+ if(hayHumo){R.humo.forEach((m,mi)=>{for(let k=0;k<7;k++){const ph=((B/16+k/7+mi*.3)%1),dx=R.W/2-m.p[0],dz=R.D/2-m.p[2],q=P([m.p[0]+dx*ph*1.1+S(k*2.1+B*.2)*.6,.4+ph*1.4,m.p[2]+dz*ph*1.1+C(k*1.7+B*.2)*.6]);if(!q)continue;
+   const r=Math.max(8,(.6+ph*2.4)*q.s),a=.11*(1-ph)+.03,rg=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,r);rg.addColorStop(0,`rgba(170,178,205,${a})`);rg.addColorStop(1,"rgba(170,178,205,0)");ctx.fillStyle=rg;ctx.beginPath();ctx.arc(q.x,q.y,r,0,TAU);ctx.fill()}})}
  ctx.globalCompositeOperation="lighter";
  R.fx.forEach(fx=>{const a=P(fx.p);if(!a)return;const col=cols[fx.idx%cols.length];
   if(fx.s==="rep"){heads.push([a,"#ff4d5e",1]);return}
   let I=ef(B,fx.idx,n);if(fx.s==="int"&&Math.sin(B*7.3+fx.idx*2.1)<-.55)I=0;
   const [u,vv]=f(t,fx.idx,n,fx.k),hp=hitRoom(fx.p,aim(fx,u,vv),R),b=P(hp);heads.push([a,col,I]);if(!b||I<=0)return;
+  if(fx.m==="sauron"){/* Sauron Lite: cabeza láser RGB. Abanico de líneas finas que sigue el movimiento, por encima del público, y aro LED */
+   const lc=["#ff4d5e","#49f28a","#4d7cff"],vl=Math.max(vv,-.05);ctx.lineWidth=1;
+   for(let j=0;j<7;j++){const h2=hitRoom(fx.p,aim(fx,u+(j-3)*.09*(.6+.4*S(TAU*B/4)),vl),R),q=P(h2);if(!q)continue;const lcol=lc[(j+fx.idx)%3];
+    ctx.strokeStyle=rgba(lcol,.75*I);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.fillStyle=rgba(lcol,.9*I);ctx.beginPath();ctx.arc(q.x,q.y,1.6,0,TAU);ctx.fill()}
+   ctx.lineWidth=Math.max(1.5,.05*a.s);ctx.strokeStyle=`hsla(${(B*120+fx.idx*60)%360},100%,60%,.9)`;ctx.beginPath();ctx.arc(a.x,a.y,Math.max(4,.15*a.s),0,TAU);ctx.stroke();return}
   const kd=kindOf(fx.m||"beam"),M=fx.m==="elite"?[.035,.55,.16,1.3,.8]:fx.m==="alpha150"?[.13,.42,.1,1.3,.55]:({beam:[.07,.5,.13,1.4,.7],spot:[.11,.42,.1,1.3,.55],wash:[.26,.2,.05,1.7,.45]}[kd]||[.07,.5,.13,1.4,.7]);
   const len=Math.hypot(...V3.sub(hp,fx.p)),w1=Math.max(2,(M[0]*len+.05)*b.s),w0=Math.max(1,(fx.m==="wash"?.15:.05)*a.s);
   const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
-  const g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,rgba(col,M[1]*I));g.addColorStop(1,rgba(col,M[2]*I));
+  const g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,rgba(col,M[1]*I*hz));g.addColorStop(1,rgba(col,M[2]*I*hz));
   ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x+nx*w0,a.y+ny*w0);ctx.lineTo(b.x+nx*w1,b.y+ny*w1);ctx.lineTo(b.x-nx*w1,b.y-ny*w1);ctx.lineTo(a.x-nx*w0,a.y-ny*w0);ctx.closePath();ctx.fill();
   const r=w1*M[3],rg=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,r);rg.addColorStop(0,rgba(col,M[4]*I));rg.addColorStop(1,rgba(col,0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(b.x,b.y,r,0,TAU);ctx.fill();
   if(fx.m==="elite"){const rr0=Math.max(4,.16*a.s);ctx.lineWidth=Math.max(1.5,.05*a.s);ctx.strokeStyle=`hsla(${(B*90+fx.idx*40)%360},100%,60%,.85)`;ctx.beginPath();ctx.arc(a.x,a.y,rr0,0,TAU);ctx.stroke()}
@@ -324,9 +334,9 @@ function draw3D(v,B){
   const ray=(o0,u,vv)=>{const a0=P(o0),hp=hitRoom(o0,aim(e,u,vv),R),b=P(hp);if(!a0||!b)return;ctx.strokeStyle=rgba(col,.75*I);ctx.beginPath();ctx.moveTo(a0.x,a0.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.fillStyle=rgba(col,.9*I);ctx.beginPath();ctx.arc(b.x,b.y,1.6,0,TAU);ctx.fill()};
   ctx.lineWidth=1;
   if(e.m==="triton"){/* Sunstar Triton: 6 láseres RGB con tilt común y paneo independiente cada uno */
-   const vv=.06+.12*S(TAU*B/8+e.idx*.5);for(let j=0;j<6;j++)ray(V3.add(e.p,V3.mul(e.lat,(j-2.5)*.09)),.55*S(TAU*B/4+j*1.05+e.idx*.9),vv)}
+   const vv=.06+.12*S(TAU*B/8+e.idx*.5);for(let j=0;j<6;j++)ray(V3.add(e.p,V3.mul(e.ax||e.lat,(j-2.5)*(e.step||.09))),.55*S(TAU*B/4+j*1.05+e.idx*.9),vv)}
   else if(e.t==="lztri"){/* Barra de 6 láseres pequeños: 6 salidas en fila, una línea cada una, casi paralelas */
-   const vv=.06+.1*S(TAU*B/4+e.idx*.6);for(let j=0;j<6;j++)ray(V3.add(e.p,V3.mul(e.lat,(j-2.5)*.09)),sweep+(j-2.5)*.05*spread,vv)}
+   const vv=.06+.1*S(TAU*B/4+e.idx*.6);for(let j=0;j<6;j++)ray(V3.add(e.p,V3.mul(e.ax||e.lat,(j-2.5)*(e.step||.09))),sweep+(j-2.5)*.05*spread,vv)}
   else{/* Láser de abanico: un cañón que abre muchas líneas desde un punto */
    for(let j=0;j<e.n;j++)ray(e.p,sweep+spread*(j/(e.n-1)-.5)*2,.05+.12*S(TAU*B/2+j*.7+e.idx))}});
  ctx.globalCompositeOperation="source-over";
@@ -349,6 +359,11 @@ function draw3D(v,B){
     ctx.fillStyle=rgba(rgb,.12+.8*ci*(gl.s==="rep"?0:1));ctx.fillRect(x+k*sw+1,y,sw-2,ph*.5);
     ctx.fillStyle=rgba("#ffffff",.08+.92*I);ctx.fillRect(x+k*sw+1,y+ph*.55,sw-2,ph*.45)}
    if(I>.3){ctx.globalCompositeOperation="lighter";const rg=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,pw);rg.addColorStop(0,rgba("#ffffff",.3*I));rg.addColorStop(1,rgba("#ffffff",0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(a.x,a.y,pw,0,TAU);ctx.fill();ctx.globalCompositeOperation="source-over"}
+   return}
+  if(gl.m==="hidra"){/* Hidra RS: 4 celdas COB, blanco cálido y frío */
+   const sz=Math.max(12,.5*a.s),x=a.x-sz/2,y=a.y-sz/2;ctx.fillStyle="#1d2238";rr(x,y,sz,sz,sz*.1);ctx.fill();ctx.strokeStyle="#3a4266";ctx.lineWidth=1;ctx.stroke();
+   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([i,j],k)=>{const cx=a.x+i*sz/4,cy=a.y+j*sz/4,c=k%3?"#ffc27a":"#f4f6ff";ctx.fillStyle=rgba(c,.15+.85*I);ctx.beginPath();ctx.arc(cx,cy,sz*.19,0,TAU);ctx.fill();ctx.strokeStyle="#4a5278";ctx.stroke()});
+   if(I>.3){ctx.globalCompositeOperation="lighter";const rg=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,sz*1.6);rg.addColorStop(0,rgba("#ffd9a0",.4*I));rg.addColorStop(1,rgba("#ffd9a0",0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(a.x,a.y,sz*1.6,0,TAU);ctx.fill();ctx.globalCompositeOperation="source-over"}
    return}
   const sz=Math.max(10,(gl.t==="blinder2"?.42:.38)*a.s),wide=gl.m==="2f"||gl.m==="8f",pw=wide?sz*1.4:sz,ph=wide?sz*.7:sz,x=a.x-pw/2,y=a.y-ph/2;
   ctx.fillStyle="#1d2238";rr(x,y,pw,ph,sz*.1);ctx.fill();ctx.strokeStyle="#3a4266";ctx.lineWidth=1;ctx.stroke();
@@ -429,10 +444,11 @@ function plotHTML(S_){
  for(let y=vy;y<=vy+vh;y+=40)g+=`<line x1="${vx}" y1="${y}" x2="${vx+vw}" y2="${y}" stroke="#1d2340"/>`;
  (p.zonas||[]).forEach(([x,y,w,h,l])=>g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="rgba(255,181,71,.06)" stroke="#ffb547" stroke-dasharray="8 6"/><text x="${x+w/2}" y="${y+h-10}" fill="#ffb547" font-family="JetBrains Mono, monospace" font-size="15" text-anchor="middle">${l}</text>`);
  (p.laser||[]).forEach(l=>g+=`<line x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}" stroke="#3fe0ff" stroke-width="5" stroke-linecap="round" opacity=".75"/>`);
- (p.lzbar||[]).forEach(([x,y])=>g+=`<path d="M${x} ${y-8}L${x+7} ${y+6}L${x-7} ${y+6}Z" fill="#3fe0ff" fill-opacity=".8"/>`);
+ (p.lzbar||[]).forEach(([x1,y1,x2,y2])=>{g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3fe0ff" stroke-opacity=".35" stroke-width="14" stroke-linecap="round"/>`;for(let k=0;k<6;k++){const x=x1+(x2-x1)*(k+.5)/6,y=y1+(y2-y1)*(k+.5)/6;g+=`<path d="M${x} ${y-6}L${x+5} ${y+4}L${x-5} ${y+4}Z" fill="#3fe0ff"/>`}});
  (p.flasher||[]).forEach(([x,y,s])=>{const v=p.vflash&&(x<p.vflash[0]||x>p.vflash[1]),w=v?14:30,h=v?30:14,c=st(s).c;g+=`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2"/>`});
  (p.blinder||[]).forEach(([x,y,s])=>{const c=st(s).c;g+=`<rect x="${x-15}" y="${y-15}" width="30" height="30" rx="3" fill="#141829" stroke="${c}" stroke-width="2"/>`;[[-6,-6],[6,-6],[-6,6],[6,6]].forEach(([a,b])=>g+=`<circle cx="${x+a}" cy="${y+b}" r="4" fill="${c}" fill-opacity=".6"/>`)});
  (p.blinder2||[]).forEach(([x,y,s])=>{const c=st(s).c;g+=`<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="2" fill="#141829" stroke="${c}" stroke-width="2"/><path d="M${x} ${y-17}V${y+17}M${x-17} ${y}H${x+17}" stroke="${c}" stroke-opacity=".6"/>`});
+ (p.humo||[]).forEach(([x,y,s])=>{const c=st(s).c;g+=`<rect x="${x-13}" y="${y-9}" width="26" height="18" rx="3" fill="#141829" stroke="${c}" stroke-width="2"/><circle cx="${x+15}" cy="${y-6}" r="4" fill="${c}" fill-opacity=".35"/>`});
  (p.beam||[]).forEach(([x,y,s])=>{const c=st(s).c;g+=`<circle cx="${x}" cy="${y}" r="15" fill="#141829" stroke="${c}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`});
  (p.textos||[]).forEach(([x,y,t,big])=>g+=big?`<text x="${x}" y="${y}" fill="#4a5278" font-family="Big Shoulders Display, sans-serif" font-size="44" text-anchor="middle" letter-spacing="6">${t}</text>`:`<text x="${x}" y="${y}" fill="#6c7396" font-family="JetBrains Mono, monospace" font-size="16" text-anchor="middle">${t}</text>`);
  const cnt=t=>{const a=p[t],o={tot:a.length,ok:0,int:0,rep:0};a.forEach(i=>o[i[2]||"ok"]++);return o};
@@ -493,19 +509,23 @@ vistaBtns.forEach(b=>b.onclick=()=>{VISTA=b.dataset.vista;try{localStorage.setIt
 const playEl=$("#play");const setPlay=()=>{playEl.textContent=playing?"Pausa":"Reproducir";playEl.setAttribute("aria-pressed",!playing)};
 playEl.onclick=()=>{playing=!playing;setPlay()};setPlay();
 /* ===== EDITOR DE PLOTS ===== */
-const ETYPES=["beam","flasher","blinder","blinder2","laser","lztri","truss","zona","texto"];
-const FIXT=["beam","flasher","blinder","blinder2","laser","lztri"];
-const ENOM={beam:"Beam",flasher:"Flasher",blinder:"Cegadora",blinder2:"Cegadora mod. 2",laser:"Láser de abanico",lztri:"Barra de 6 láseres",truss:"Truss",zona:"Zona",texto:"Texto"};
-const ENOMP={beam:"Beams",flasher:"Flashers",blinder:"Cegadoras",blinder2:"Cegadoras mod. 2",laser:"Láseres de abanico",lztri:"Barras de 6 láseres"};
+const ETYPES=["beam","flasher","blinder","blinder2","laser","lztri","humo","truss","zona","texto"];
+const FIXT=["beam","flasher","blinder","blinder2","laser","lztri","humo"];
+const ENOM={beam:"Beam",flasher:"Flasher",blinder:"Cegadora",blinder2:"Cegadora mod. 2",laser:"Láser de abanico",lztri:"Barra de 6 láseres",humo:"Máquina de humo",truss:"Truss",zona:"Zona",texto:"Texto"};
+const ENOMP={beam:"Beams",flasher:"Flashers",blinder:"Cegadoras",blinder2:"Cegadoras mod. 2",laser:"Láseres de abanico",lztri:"Barras de 6 láseres",humo:"Máquinas de humo"};
 /* Modelos por tipo de equipo (el primero es el predeterminado) */
-const MODELOS={beam:[["beam","Beam genérico"],["elite","Sunstar Elite Beam"],["alpha150","Sunstar Alpha Spot 150"],["spot","Spot genérico"],["wash","Wash genérico"]],flasher:[["barra","Flasher de barra"],["strobe","Strobe LED"]],
- blinder:[["4f","Cegadora 4 focos"],["2f","Cegadora 2 focos"],["rigel200","Sunstar Rigel 200"]],blinder2:[["matriz","Cegadora matriz"],["8f","Cegadora 8 focos"]],
+const MODELOS={beam:[["beam","Beam genérico"],["elite","Sunstar Elite Beam"],["alpha150","Sunstar Alpha Spot 150"],["sauron","Sunstar Sauron Lite (láser)"],["spot","Spot genérico"],["wash","Wash genérico"]],flasher:[["barra","Flasher de barra"],["strobe","Strobe LED"]],
+ blinder:[["4f","Cegadora 4 focos"],["2f","Cegadora 2 focos"],["rigel200","Sunstar Rigel 200"]],blinder2:[["matriz","Cegadora matriz"],["8f","Cegadora 8 focos"],["hidra","Sunstar Hidra RS"]],
+ humo:[["antari","Antari"]],
  laser:[["abanico","Láser de abanico"]],lztri:[["barra6","Barra de 6 láseres genérica"],["triton","Sunstar Triton RGB"]]};
 /* Fichas oficiales (sunstar.com.mx). Cómo se dibuja cada modelo: kind */
 const CATALOGO={
  elite:{kind:"beam",tipo:"Cabeza móvil beam con aro LED RGB",spec:"LED de 120–200 W (la ficha menciona ambos) · haz 0–4° · prisma de 18 caras · 7 colores · 11 gobos · aro de 21 LED RGB · pan 540°, tilt 240° · DMX 13/15 canales",url:"https://sunstar.com.mx/product/elite-beam/"},
  alpha150:{kind:"spot",tipo:"Cabeza móvil spot",spec:"LED blanco de 150 W · 15° · 7 colores · 8 gobos fijos y 6 rotativos · prisma de 3 caras rotativo · pan 540°, tilt 270° · DMX 12/14 canales",url:"https://sunstar.com.mx/product/alpha-spot/"},
  rigel200:{kind:"rigel",tipo:"Estrobo LED de 8 secciones RGB y 8 blancas (se usa como cegadora)",spec:"864 LED RGB y 96 LED blancos · 60° · DMX 4/11/32/39 canales",url:"https://sunstar.com.mx/product/rigel-bar-2/"},
+ sauron:{kind:"laserhead",tipo:"Cabeza móvil láser RGB con aro LED",spec:"Diodo láser RGB de 3 W · aro de 78 LED SMD RGB · pan 540°, tilt 270° · DMX 22 canales",url:"https://sunstar.com.mx/product/sauron-lite/"},
+ hidra:{kind:"hidra",tipo:"Cegadora (blinder) de 4 celdas, blanco cálido y frío",spec:"4 LED COB (la ficha dice 200 W y también 4 × 100 W) · 49° con ajuste lateral · IP65 · DMX 12 canales",url:"https://sunstar.com.mx/product/hidra-rs/"},
+ antari:{kind:"humo",tipo:"Máquina de humo",spec:"Modelo exacto de Antari por confirmar",url:""},
  triton:{kind:"triton",tipo:"Barra de 6 láseres RGB con paneo independiente",spec:"6 láseres RGB de 1 W · tilt y 6 paneos independientes · DMX 14/35 canales",url:"https://sunstar.com.mx/product/triton/"}};
 const kindOf=m=>(CATALOGO[m]&&CATALOGO[m].kind)||m;
 const modelOf=it=>{const L=MODELOS[it.t];if(!L)return null;return L.some(x=>x[0]===it.m)?it.m:L[0][0]};
@@ -532,10 +552,12 @@ function itemSVG(it,C){
    const w=v?14:30,h=v?30:14;return`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2"/>`}
   case "blinder":{if(modelOf(it)==="rigel200")return`<rect x="${x-18}" y="${y-8}" width="36" height="16" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[...Array(8)].map((_,k)=>`<rect x="${x-16+k*4}" y="${y-5}" width="3" height="10" fill="${c}" fill-opacity="${k%2?.45:.85}"/>`).join("");
    const two=modelOf(it)==="2f";return`<rect x="${x-15}" y="${y-(two?10:15)}" width="30" height="${two?20:30}" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+(two?[[-6,0],[6,0]]:[[-6,-6],[6,-6],[-6,6],[6,6]]).map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="${two?5:4}" fill="${c}" fill-opacity=".7"/>`).join("")}
-  case "blinder2":{if(modelOf(it)==="8f")return`<rect x="${x-20}" y="${y-11}" width="40" height="22" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[-12,-4,4,12].flatMap(a=>[-5,5].map(b=>`<circle cx="${x+a}" cy="${y+b}" r="3" fill="${c}" fill-opacity=".7"/>`)).join("");
+  case "humo":return`<rect x="${x-13}" y="${y-9}" width="26" height="18" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/><circle cx="${x+15}" cy="${y-6}" r="4" fill="${c}" fill-opacity=".35"/><circle cx="${x+21}" cy="${y-11}" r="5" fill="${c}" fill-opacity=".22"/>`;
+  case "blinder2":{if(modelOf(it)==="hidra")return`<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[[-8,-8],[8,-8],[-8,8],[8,8]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="6" fill="${c}" fill-opacity=".55" stroke="${c}"/>`).join("");
+   if(modelOf(it)==="8f")return`<rect x="${x-20}" y="${y-11}" width="40" height="22" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[-12,-4,4,12].flatMap(a=>[-5,5].map(b=>`<circle cx="${x+a}" cy="${y+b}" r="3" fill="${c}" fill-opacity=".7"/>`)).join("");
    return`<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/><path d="M${x-5.7} ${y-17}V${y+17}M${x+5.7} ${y-17}V${y+17}M${x-17} ${y-5.7}H${x+17}M${x-17} ${y+5.7}H${x+17}" stroke="${c}" stroke-opacity=".6"/>`}
   case "laser":{const L=(it.len||88)/2,col=it.s!=="ok"?c:C.laser;return`<line x1="${v?x:x-L}" y1="${v?y-L:y}" x2="${v?x:x+L}" y2="${v?y+L:y}" stroke="${col}" stroke-width="6" stroke-linecap="round"/>`}
-  case "lztri":{const col=it.s!=="ok"?c:C.laser;return`<path d="M0 -9L8 7L-8 7Z" transform="translate(${x} ${y}) rotate(${r})" fill="${col}"/>`}
+  case "lztri":{const L=(it.len||100)/2,col=it.s!=="ok"?c:C.laser;let o=`<rect x="${v?x-7:x-L}" y="${v?y-L:y-7}" width="${v?14:2*L}" height="${v?2*L:14}" rx="7" fill="${C.fill}" stroke="${col}" stroke-width="1.5"/>`;for(let k=0;k<6;k++){const d=-L+2*L*(k+.5)/6,px=v?x:x+d,py=v?y+d:y;o+=`<path d="M${px} ${py-5}L${px+4.5} ${py+4}L${px-4.5} ${py+4}Z" fill="${col}"/>`}return o}
   case "truss":{const L=(it.len||200)/2;return v?`<rect x="${x-6}" y="${y-L}" width="12" height="${2*L}" fill="none" stroke="${C.truss}" stroke-width="2"/>`:`<rect x="${x-L}" y="${y-6}" width="${2*L}" height="12" fill="none" stroke="${C.truss}" stroke-width="2"/>`}
   case "zona":{const w=it.w||160,h=it.h||100;return`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="8" fill="${C.zona}" fill-opacity=".07" stroke="${C.zona}" stroke-dasharray="8 6" stroke-width="1.5"/><text x="${x}" y="${y+h/2-10}" fill="${C.zona}" font-family="JetBrains Mono, Consolas, monospace" font-size="15" text-anchor="middle">${esc(it.label||"")}</text>`}
   case "texto":{const sz=it.size||36;return`<text x="${x}" y="${y+sz/3}" fill="${C.txt}" font-family="${C.font}" font-size="${sz}" text-anchor="middle" letter-spacing="4">${esc(it.label||"")}</text>`}
@@ -543,7 +565,7 @@ function itemSVG(it,C){
  return "";
 }
 function half(it){const v=(it.rot||0)%180!==0,L=(it.len||(it.t==="truss"?200:88))/2;
- switch(it.t){case "flasher":return v?[7,15]:[15,7];case "blinder":return[16,16];case "blinder2":return[18,18];case "laser":return v?[4,L]:[L,4];case "lztri":return[10,10];case "truss":return v?[7,L]:[L,7];case "zona":return[(it.w||160)/2,(it.h||100)/2];case "texto":{const sz=it.size||36;return[Math.max(20,(it.label||"").length*sz*.3),sz/2]}default:return[16,16]}}
+ switch(it.t){case "flasher":return v?[7,15]:[15,7];case "blinder":return[16,16];case "blinder2":return[18,18];case "humo":return[16,11];case "laser":return v?[4,L]:[L,4];case "lztri":{const Lz=(it.len||100)/2;return v?[8,Lz]:[Lz,8]}case "truss":return v?[7,L]:[L,7];case "zona":return[(it.w||160)/2,(it.h||100)/2];case "texto":{const sz=it.size||36;return[Math.max(20,(it.label||"").length*sz*.3),sz/2]}default:return[16,16]}}
 
 let ED=null,drag=null,DB=null,DL=null,SAVED=null,savedErr="",delAsk=null;
 function newED(){return{w:880,h:560,items:[],sel:new Set(),tool:"select",sym:"none",filaT:"beam",filaN:6,filaStart:null,hover:null,nombre:"",sucursal:suc||"",autor:"",id:null,undo:[],redo:[]}}
@@ -555,7 +577,7 @@ function clean(it){
  if(it.label!=null)o.label=String(it.label).slice(0,40);if(it.size!=null)o.size=Math.max(8,Math.min(120,n(it.size,36)));
  return o;
 }
-function defaults(t,x,y){return clean({t,x,y,s:"ok",rot:0,...(t==="laser"?{len:88}:t==="truss"?{len:200}:t==="zona"?{w:160,h:100,label:"CABINA DJ"}:t==="texto"?{label:"PISTA",size:36}:{})})}
+function defaults(t,x,y){return clean({t,x,y,s:"ok",rot:0,...(t==="laser"?{len:88}:t==="lztri"?{len:100}:t==="truss"?{len:200}:t==="zona"?{w:160,h:100,label:"CABINA DJ"}:t==="texto"?{label:"PISTA",size:36}:{})})}
 function mirror(i,ax){const m={...i,id:uid()};if(ax==="lr"){m.x=ED.w-i.x;if(i.t==="lztri")m.rot=-(i.rot||0)}else{m.y=ED.h-i.y;if(i.t==="lztri")m.rot=180-(i.rot||0)}
  return Math.abs(m.x-i.x)<1&&Math.abs(m.y-i.y)<1?null:m}
 function placeSym(base){const out=[base];
@@ -576,9 +598,10 @@ function fromSuc(S){const p=S.plot,[vx,vy,vw,vh]=p.vb||[40,10,820,1050],it=[],a=
  (p.beam||[]).forEach(([x,y,s,m])=>a({t:"beam",x,y,s,m}));
  (p.flasher||[]).forEach(([x,y,s])=>a({t:"flasher",x,y,s,rot:p.vflash&&(x<p.vflash[0]||x>p.vflash[1])?90:0}));
  (p.blinder||[]).forEach(([x,y,s,m])=>a({t:"blinder",x,y,s,m}));
- (p.blinder2||[]).forEach(([x,y,s])=>a({t:"blinder2",x,y,s}));
+ (p.blinder2||[]).forEach(([x,y,s,m])=>a({t:"blinder2",x,y,s,m}));
  (p.laser||[]).forEach(([x1,y1,x2,y2])=>a({t:"laser",x:(x1+x2)/2,y:(y1+y2)/2,rot:x1===x2?90:0,len:Math.hypot(x2-x1,y2-y1)}));
- (p.lzbar||[]).forEach(([x,y])=>a({t:"lztri",x,y,m:p.lzModel}));
+ (p.lzbar||[]).forEach(([x1,y1,x2,y2])=>a({t:"lztri",x:(x1+x2)/2,y:(y1+y2)/2,rot:x1===x2?90:0,len:Math.hypot(x2-x1,y2-y1),m:p.lzModel}));
+ (p.humo||[]).forEach(([x,y,s,m])=>a({t:"humo",x,y,s,m}));
  (p.zonas||[]).forEach(([x,y,w,h,l])=>a({t:"zona",x:x+w/2,y:y+h/2,w,h,label:l}));
  (p.textos||[]).forEach(([x,y,t,big])=>a({t:"texto",x,y:y-(big?14:5),label:t,size:big?44:16}));
  return{w:vw,h:vh,items:it}}
@@ -595,7 +618,7 @@ function plotInner(P,theme,ui){
  for(let y=0;y<=H;y+=20)s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${y%100?C.g1:C.g2}"/>`;
  if(ui&&(P.sym==="lr"||P.sym==="quad"))s+=`<line x1="${W/2}" y1="0" x2="${W/2}" y2="${H}" stroke="${C.sel}" stroke-dasharray="10 8" opacity=".5"/>`;
  if(ui&&(P.sym==="tb"||P.sym==="quad"))s+=`<line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="${C.sel}" stroke-dasharray="10 8" opacity=".5"/>`;
- const order=["zona","truss","laser","lztri","flasher","blinder","blinder2","beam","texto"];
+ const order=["zona","truss","laser","lztri","humo","flasher","blinder","blinder2","beam","texto"];
  [...P.items].sort((a,b)=>order.indexOf(a.t)-order.indexOf(b.t)).forEach(it=>{
   const inner=itemSVG(it,C);if(!ui){s+=inner;return}
   const [hw,hh]=half(it),sel=P.sel.has(it.id);
@@ -608,11 +631,11 @@ function plotInner(P,theme,ui){
 }
 const icon=t=>{const C=THEMES.dark;if(t==="select")return`<svg viewBox="-12 -12 24 24"><path d="M-6 -9L6 2L0 2L3 9L0 10L-3 3L-6 6Z" fill="${C.st.ok}"/></svg>`;
  if(t==="fila")return`<svg viewBox="-22 -22 44 44">${[-14,0,14].map(x=>`<circle cx="${x}" cy="0" r="5" fill="none" stroke="${C.sel}" stroke-width="3"/>`).join("")}</svg>`;
- const it=defaults(t,0,0);if(t==="laser"||t==="truss")it.len=36;if(t==="zona"){it.w=36;it.h=28;it.label=""}if(t==="texto"){it.label="Aa";it.size=26}
+ const it=defaults(t,0,0);if(t==="laser"||t==="truss"||t==="lztri")it.len=36;if(t==="zona"){it.w=36;it.h=28;it.label=""}if(t==="texto"){it.label="Aa";it.size=26}
  return`<svg viewBox="-22 -22 44 44">${itemSVG(it,C)}</svg>`};
 
 function editorHTML(){
- const tools=["select","beam","flasher","blinder","blinder2","laser","lztri","truss","zona","texto","fila"];
+ const tools=["select","beam","flasher","blinder","blinder2","laser","lztri","humo","truss","zona","texto","fila"];
  const sucOpts=`<option value="">Sin sucursal</option>`+SUCURSALES.map(s=>`<option value="${s.id}">${esc(s.nombre)}</option>`).join("");
  const tpls=`<option value="">Plantilla…</option><option value="blank">En blanco</option><option value="marco">Marco simétrico</option>`+SUCURSALES.filter(s=>s.plot).map(s=>`<option value="suc:${s.id}">Plot de ${esc(s.nombre)}</option>`).join("");
  return`<section><h1>Crear plot</h1><p class="lead">Coloca los equipos, ordénalos con las herramientas de simetría, márcalos por estado y ${LOCAL_MODE?"guárdalo. Para compartirlo, descarga el archivo .ljplot.json e impórtalo en la sucursal":"guarda el plot para que lo vea todo el equipo"}. Se exporta en PDF.</p></section>
@@ -692,7 +715,7 @@ function renderProps(){const el=$("#ed-props");if(!el)return;const s=selItems();
  let h=`<p style="margin:0;font-size:13px">${s.length} seleccionado${s.length>1?"s":""} <span class="hint">· ${esc(tipos)}</span></p>`;
  const t0=s[0].t;if(s.every(i=>i.t===t0)&&MODELOS[t0]&&MODELOS[t0].length>1)h+=`<label class="f" for="ed-model">Modelo<select id="ed-model">${MODELOS[t0].map(([id,n])=>`<option value="${id}"${modelOf(s[0])===id?" selected":""}>${n}</option>`).join("")}</select></label>`;
  if(fx)h+=`<div class="row2">${Object.entries(ST).map(([k,v])=>`<button class="btn" type="button" data-st="${k}" style="border-color:${v.c};color:${v.c}">${v.l}</button>`).join("")}</div>`;
- if(one&&(one.t==="laser"||one.t==="truss"))h+=`<label class="f" for="ed-len">Largo<input id="ed-len" type="number" min="10" max="2000" step="10" value="${one.len}"></label>`;
+ if(one&&(one.t==="laser"||one.t==="truss"||one.t==="lztri"))h+=`<label class="f" for="ed-len">Largo<input id="ed-len" type="number" min="10" max="2000" step="10" value="${one.len}"></label>`;
  if(one&&one.t==="zona")h+=`<div class="row2"><label class="f" for="ed-w" style="flex:1">Ancho<input id="ed-w" type="number" min="20" step="10" value="${one.w}"></label><label class="f" for="ed-h" style="flex:1">Alto<input id="ed-h" type="number" min="20" step="10" value="${one.h}"></label></div>`;
  if(one&&(one.t==="zona"||one.t==="texto"))h+=`<label class="f" for="ed-label">Texto<input id="ed-label" type="text" maxlength="40" value="${esc(one.label||"")}"></label>`;
  if(one&&one.t==="texto")h+=`<label class="f" for="ed-tsize">Tamaño<input id="ed-tsize" type="number" min="8" max="120" value="${one.size}"></label>`;
@@ -765,6 +788,7 @@ async function exportPDF(){
    else if(t==="laser"){doc.setDrawColor(...rgb(T.laser));doc.setLineWidth(1);doc.line(cx-4,cy,cx+4,cy)}
    else if(t==="lztri"){doc.setFillColor(...rgb(T.laser));doc.triangle(cx,cy-2.2,cx+2,cy+1.6,cx-2,cy+1.6,"F")}
    else if(t==="truss"){doc.setDrawColor(...rgb(T.truss));doc.rect(cx-4,cy-1,8,2)}
+   else if(t==="humo"){doc.rect(cx-3,cy-2,6,4);doc.setFillColor(170,170,170);doc.circle(cx+4,cy-2,1.2,"F")}
    doc.setTextColor(40,40,40);doc.text(t==="truss"?"Truss":ENOM[t],x0+11,y);y+=7});
   y+=3;doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("Estado",x0,y);y+=7;doc.setFont("helvetica","normal");doc.setFontSize(9.5);
   [["ok","Funciona"],["int","Intermitente"],["rep","En reparación"]].forEach(([k2,l])=>{doc.setFillColor(...rgb(T.st[k2]));doc.circle(x0+4,y-1.2,1.6,"F");doc.setTextColor(40,40,40);doc.text(l,x0+11,y);y+=6});
@@ -781,7 +805,7 @@ async function exportPDF(){
 const slugOf=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"plot";
 const clampSize=(v,d)=>Math.max(200,Math.min(4000,+v||d));
 function plotFile(P){return JSON.stringify({formato:"lj-plot",version:1,nombre:P.nombre||"",sucursal:P.sucursal||"",autor:P.autor||"",w:P.w,h:P.h,
- simbologia:{beam:"Beam",flasher:"Flasher",blinder:"Cegadora",blinder2:"Cegadora modelo 2",laser:"Barra láser",lztri:"Láser triángulo",truss:"Truss",zona:"Zona",texto:"Texto"},
+ simbologia:{beam:"Beam",flasher:"Flasher",blinder:"Cegadora",blinder2:"Cegadora modelo 2",laser:"Barra láser",lztri:"Barra de 6 láseres",truss:"Truss",zona:"Zona",texto:"Texto"},
  estados:{ok:"Funciona",int:"Intermitente",rep:"En reparación"},items:P.items.map(clean).filter(Boolean)},null,1)}
 function parsePlotFile(text){let d;try{d=JSON.parse(text)}catch(e){throw"El archivo no es un plot válido (no se pudo leer)."}
  if(!d||!Array.isArray(d.items))throw"El archivo no tiene equipos de plot.";
@@ -791,7 +815,7 @@ async function downloadFile(P){if(!DL)return"La descarga de archivos no está di
  try{await DL.save({filename:slugOf(P.nombre)+".ljplot.json",data:plotFile(P)});return"Archivo listo."}
  catch(e){return e&&e.code==="declined"?"Descarga cancelada.":e&&e.code==="host_unavailable"?"Esta app no puede guardar archivos. Ábrelo en un navegador o computadora.":"No se pudo descargar el archivo."}}
 
-let SUCPLOTS=null,impMsg="",clearAsk=false,SIMSEL="",SIMCAM=null;
+let SUCPLOTS=null,impMsg="",clearAsk=false,SIMSEL="",SIMCAM=null,SIMHUMO=true;
 function sanitizePlot(d){return{nombre:String(d.nombre||"").slice(0,60),autor:String(d.autor||"").slice(0,40),w:clampSize(d.w,880),h:clampSize(d.h,560),items:(Array.isArray(d.items)?d.items:[]).slice(0,2000).map(clean).filter(Boolean),updatedAt:+d.updatedAt||0}}
 function plotDataHTML(d,S_){
  const rows=countRows(d),f=d.updatedAt?new Date(d.updatedAt).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"}):"";
@@ -809,8 +833,10 @@ function renderSucPlot(){
   return`<div class="eqi"><b>${r.tot} × ${esc(r.label)}</b>${c?`<span>${esc(c.tipo)}</span><span class="hint">${esc(c.spec)}</span><a href="${c.url}" target="_blank" rel="noopener">Ficha oficial ↗</a>`:`<span class="hint">${MODELOS[r.t].length>1&&MODELOS[r.t][0][0]===r.m?"Modelo por identificar":"Modelo genérico"}</span>`}</div>`}).join("")}</div></section>`;
  const simOpts=[...S_.escenas.map((e,i)=>["s:"+i,e.nombre+" · "+e.momento,e]),...GENERALES.map((e,i)=>["g:"+i,e.nombre+" · general",e]),...MOVS.map(m=>["m:"+m.id,"Movimiento: "+m.nombre,{mov:m.id,beats:m.beats,colores:["Ámbar","Blanco"],efecto:"fijo"}])];
  if(!simOpts.some(x=>x[0]===SIMSEL))SIMSEL=simOpts[0][0];
+ const rig0=cur?rigPlot(cur):rigLinea(S_.cabezas);
  h+=`<section class="sim"><div class="simhead"><h2>Simulador 3D</h2><div class="row2">
   <select id="sim-esc" aria-label="Escena a simular" style="max-width:260px">${simOpts.map(x=>`<option value="${x[0]}"${x[0]===SIMSEL?" selected":""}>${esc(x[1])}</option>`).join("")}</select>
+  ${rig0.humo&&rig0.humo.length?`<label class="ctl" for="sim-humo"><input id="sim-humo" type="checkbox"${SIMHUMO?" checked":""}> Humo</label>`:""}
   <button class="btn" type="button" data-cam="3d">3D</button><button class="btn" type="button" data-cam="top">Arriba</button><button class="btn" type="button" data-cam="pista">Nivel de pista</button></div></div>
   <canvas id="sim-cv"></canvas>
   <p class="hint" style="margin:0">${cur?"Usa el plot de esta sucursal.":"Esta sucursal aún no tiene plot: se muestra un truss genérico."} Arrastra para girar y usa la rueda para acercar. Los equipos en reparación no encienden y los intermitentes parpadean. Las cegadoras solo disparan en remates: al cerrar cada frase de 8 compases y, en drops, al inicio de cada compás.</p></section>`;
@@ -823,10 +849,11 @@ function renderSucPlot(){
  <div class="msg" role="status">${esc(impMsg)}</div></section>`;
  for(let i=vizzes.length-1;i>=0;i--)if(el.contains(vizzes[i].c)){io.unobserve(vizzes[i].c);ro.unobserve(vizzes[i].c);vizzes.splice(i,1)}
  el.innerHTML=h;
- {const rig=cur?rigPlot(cur):rigLinea(S_.cabezas),pick=()=>simOpts.find(x=>x[0]===SIMSEL)[2];
+ {const rig=rig0,pick=()=>({...simOpts.find(x=>x[0]===SIMSEL)[2],humo:SIMHUMO});
   if(!SIMCAM||SIMCAM.key!==S_.id+":"+rig.n+":"+rig.W.toFixed(2))SIMCAM={...rig.cam,mode:"3d",key:S_.id+":"+rig.n+":"+rig.W.toFixed(2)};
   const sv=addViz(el.querySelector("#sim-cv"),{...pick(),rig});sv.cam=SIMCAM;draw(sv,B);
   el.querySelector("#sim-esc").onchange=e=>{SIMSEL=e.target.value;sv.o={...pick(),rig};draw(sv,B)};
+  const hm=el.querySelector("#sim-humo");if(hm)hm.onchange=()=>{SIMHUMO=hm.checked;sv.o={...pick(),rig};draw(sv,B)};
   el.querySelectorAll("[data-cam]").forEach(b=>b.onclick=()=>{const k=b.dataset.cam;
    if(k==="top")SIMCAM.mode="top";else if(k==="3d")Object.assign(SIMCAM,{mode:"3d",yaw:rig.cam.yaw,pitch:rig.cam.pitch,dist:rig.cam.dist});
    else Object.assign(SIMCAM,{mode:"3d",pitch:.05,dist:Math.max(rig.W,rig.D)*.45});draw(sv,B)})}
