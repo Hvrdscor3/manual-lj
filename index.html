@@ -710,6 +710,7 @@ function editorHTML(){
   <label class="f" for="ed-suc">Sucursal<select id="ed-suc">${sucOpts}</select></label>
   <label class="f" for="ed-autor">Dibujado por<input id="ed-autor" type="text" maxlength="40" placeholder="Nombre del LD"></label>
   <div class="row2"><button class="btn pri" type="button" id="ed-save">Guardar</button><button class="btn" type="button" id="ed-copy">Guardar copia</button><button class="btn" type="button" id="ed-new">Nuevo</button></div>
+  <button class="btn pri" type="button" id="ed-tosuc">Poner como plot de la sucursal</button>
   <div class="row2"><button class="btn" type="button" id="ed-pdf">Exportar PDF</button><button class="btn" type="button" id="ed-file">Descargar archivo</button><button class="btn" type="button" id="ed-openf">Abrir archivo</button></div>
   <input id="ed-openinp" type="file" accept=".json,application/json" hidden>
   <p class="hint" style="margin:0">El archivo .ljplot.json se puede importar en la pestaña de cualquier sucursal.</p>
@@ -903,6 +904,8 @@ async function downloadFile(P){if(!DL)return"La descarga de archivos no está di
  try{await DL.save({filename:slugOf(P.nombre)+".ljplot.json",data:plotFile(P)});return"Archivo listo."}
  catch(e){return e&&e.code==="declined"?"Descarga cancelada.":e&&e.code==="host_unavailable"?"Esta app no puede guardar archivos. Ábrelo en un navegador o computadora.":"No se pudo descargar el archivo."}}
 
+async function applyPlotToSuc(sid,d){if(!DB)throw{code:"no_db"};registerModels(d.modelos);const items=(d.items||[]).map(clean).filter(Boolean);
+ await DB.collection("sucursales").doc(sid).set({nombre:String(d.nombre||"").slice(0,60),autor:String(d.autor||"").slice(0,40),w:clampSize(d.w,880),h:clampSize(d.h,560),items,modelos:modelsUsed(items),sucursal:sid,updatedAt:Date.now()})}
 let SUCPLOTS=null,impMsg="",clearAsk=false,SIMSEL="",SIMCAM=null,SIMHUMO=true;
 function sanitizePlot(d){registerModels(d&&d.modelos);return{nombre:String(d.nombre||"").slice(0,60),autor:String(d.autor||"").slice(0,40),w:clampSize(d.w,880),h:clampSize(d.h,560),items:(Array.isArray(d.items)?d.items:[]).slice(0,2000).map(clean).filter(Boolean),updatedAt:+d.updatedAt||0}}
 function plotDataHTML(d,S_){
@@ -917,6 +920,7 @@ function renderSucPlot(){
  const imp=SUCPLOTS&&SUCPLOTS[S_.id],cur=currentSucPlot(S_);
  let h=imp?plotDataHTML(imp,S_):S_.plot?plotHTML(S_):`<section class="rules"><h2>Plot de luces</h2><p class="lead" style="margin-top:8px">Esta sucursal todavía no tiene plot. Impórtalo aquí abajo.</p></section>`;
  const eq=cur?countRows(cur):[];
+ h+="<!--IMP-->";
  if(eq.length||(S_.standby||[]).length)h+=`<section class="rules"><h2>Equipo de la sucursal</h2><div class="eq">${eq.map(r=>{const c=CATALOGO[r.m];
   return`<div class="eqi"><b>${r.tot} × ${esc(r.label)}</b>${c?`<span>${esc(c.tipo)}</span><span class="hint">${esc(c.spec)}${c.custom?" · Agregado por el equipo":""}</span>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">${c.custom?"Ficha del fabricante ↗":"Ficha oficial ↗"}</a>`:""}`:`<span class="hint">${MODELOS[r.t].length>1&&MODELOS[r.t][0][0]===r.m?"Modelo por identificar":"Modelo genérico"}</span>`}</div>`}).join("")}${(S_.standby||[]).map(([t,m,n])=>{const c=CATALOGO[m];return`<div class="eqi sb"><b>${n} × ${esc(modelName(t,m))}</b><span class="sbt">En stand by · aún sin colocar, no salen en el plot ni en el simulador</span>${c?`<span class="hint">${esc(c.spec)}</span>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">Ficha oficial ↗</a>`:""}`:""}</div>`}).join("")}</div></section>`;
  const simOpts=[...S_.escenas.map((e,i)=>["s:"+i,e.nombre+" · "+e.momento,e]),...GENERALES.map((e,i)=>["g:"+i,e.nombre+" · general",e]),...MOVS.map(m=>["m:"+m.id,"Movimiento: "+m.nombre,{mov:m.id,beats:m.beats,colores:["Ámbar","Blanco"],efecto:"fijo"}])];
@@ -928,13 +932,13 @@ function renderSucPlot(){
   <button class="btn" type="button" data-cam="3d">3D</button><button class="btn" type="button" data-cam="top">Arriba</button><button class="btn" type="button" data-cam="pista">Nivel de pista</button></div></div>
   <canvas id="sim-cv"></canvas>
   <p class="hint" style="margin:0">${cur?"Usa el plot de esta sucursal.":"Esta sucursal aún no tiene plot: se muestra un truss genérico."} Arrastra para girar y usa la rueda para acercar. Los equipos en reparación no encienden y los intermitentes parpadean. Las cegadoras solo disparan en remates: al cerrar cada frase de 8 compases y, en drops, al inicio de cada compás.</p></section>`;
- const opts=(SAVED||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.nombre||"Plot sin nombre")}${d.sucursal===S_.id?" · esta sucursal":""}</option>`).join("");
- h+=`<section class="rules" style="display:flex;flex-direction:column;gap:12px"><div><h2>Importar plot</h2><p class="lead">Carga el archivo .ljplot.json que sale de la pestaña Crear plot, o elige uno de los plots guardados. ${LOCAL_MODE?"Reemplaza el plot que se muestra arriba en este dispositivo.":"Reemplaza el plot que se muestra arriba para todos en "+esc(S_.nombre)+"."}</p></div>
- ${DB?`<div class="row2"><button class="btn pri" type="button" id="imp-filebtn">Importar archivo…</button><input id="imp-file" type="file" accept=".json,application/json" hidden>
- ${opts?`<select id="imp-saved" style="max-width:260px">${opts}</select><button class="btn" type="button" id="imp-use">Usar este plot guardado</button>`:""}</div>`:`<p class="hint" style="margin:0">Para importar, abre el sitio con tu cuenta de claude.ai.</p>`}
+ const opts=[...(SAVED||[])].sort((a,b)=>(b.sucursal===S_.id)-(a.sucursal===S_.id)).map(d=>`<option value="${esc(d.id)}">${esc(d.nombre||"Plot sin nombre")}${d.sucursal===S_.id?" · esta sucursal":""}</option>`).join("");
+ h=h.replace("<!--IMP-->",()=>`<section class="rules" style="display:flex;flex-direction:column;gap:12px"><div><h2>${cur?"Cambiar plot de "+esc(S_.nombre):"Subir plot de "+esc(S_.nombre)}</h2><p class="lead">Elige un plot hecho en Crear plot, o carga su archivo .ljplot.json. ${LOCAL_MODE?"Reemplaza el plot que se muestra arriba en este dispositivo.":"Reemplaza el plot que se muestra arriba para todos en "+esc(S_.nombre)+"."}</p></div>
+ ${DB?`<div class="row2">${opts?`<select id="imp-saved" style="max-width:260px" aria-label="Plot guardado">${opts}</select><button class="btn pri" type="button" id="imp-use">Usar este plot</button>`:""}<button class="btn${opts?"":" pri"}" type="button" id="imp-filebtn">Importar archivo…</button><input id="imp-file" type="file" accept=".json,application/json" hidden>
+ </div>`:`<p class="hint" style="margin:0">Para importar, abre el sitio con tu cuenta de claude.ai.</p>`}
  <div class="row2">${cur?`<button class="btn" type="button" id="imp-edit">Abrir en el editor</button><button class="btn" type="button" id="imp-dl">Descargar archivo</button>`:""}
  ${imp&&DB?`<button class="btn" type="button" id="imp-clear" style="color:#ff9aa5">${clearAsk?"Toca otra vez para quitarlo":"Quitar plot importado"}</button>`:""}</div>
- <div class="msg" role="status">${esc(impMsg)}</div></section>`;
+ <div class="msg" role="status">${esc(impMsg)}</div></section>`);
  for(let i=vizzes.length-1;i>=0;i--)if(el.contains(vizzes[i].c)){io.unobserve(vizzes[i].c);ro.unobserve(vizzes[i].c);vizzes.splice(i,1)}
  el.innerHTML=h;
  {const rig=rig0,pick=()=>({...simOpts.find(x=>x[0]===SIMSEL)[2],humo:SIMHUMO});
@@ -946,7 +950,7 @@ function renderSucPlot(){
    if(k==="top")SIMCAM.mode="top";else if(k==="3d")Object.assign(SIMCAM,{mode:"3d",yaw:rig.cam.yaw,pitch:rig.cam.pitch,dist:rig.cam.dist});
    else Object.assign(SIMCAM,{mode:"3d",pitch:.05,dist:Math.max(rig.W,rig.D)*.45});draw(sv,B)})}
  const say=t=>{impMsg=t;renderSucPlot()};
- const write=async d=>{registerModels(d.modelos);try{await DB.collection("sucursales").doc(S_.id).set({...d,items:d.items.map(clean).filter(Boolean),modelos:modelsUsed(d.items.map(clean).filter(Boolean)),sucursal:S_.id,updatedAt:Date.now()});clearAsk=false;say("Plot importado en "+S_.nombre+".")}
+ const write=async d=>{try{await applyPlotToSuc(S_.id,d);clearAsk=false;say("Plot importado en "+S_.nombre+".")}
   catch(e){say(e&&e.code==="invalid_argument"?"No se pudo importar: tu acceso es de solo lectura o el plot es demasiado grande.":"No se pudo importar. Intenta de nuevo.")}};
  const q=id=>el.querySelector("#"+id);
  if(q("imp-filebtn"))q("imp-filebtn").onclick=()=>q("imp-file").click();
@@ -979,6 +983,10 @@ function initEditor(){
  $("#ed-new").onclick=()=>{pushUndo();const keep={tool:ED.tool,sym:ED.sym,filaT:ED.filaT,filaN:ED.filaN,w:ED.w,h:ED.h,undo:ED.undo};ED={...newED(),...keep};syncInputs();changed();edMsg("Plot nuevo en blanco.")};
  $("#ed-pdf").onclick=exportPDF;
  $("#ed-file").onclick=async()=>edMsg(await downloadFile(ED));
+ $("#ed-tosuc").onclick=async()=>{const S=SUCURSALES.find(x=>x.id===ED.sucursal);if(!S){edMsg("Primero elige la sucursal en Guardar.");$("#ed-suc").focus();return}
+  if(!DB){edMsg(savedErr||"No disponible en esta vista.");return}
+  try{await applyPlotToSuc(S.id,{...ED,nombre:(ED.nombre||"").trim()||"Plot "+S.nombre});edMsg("Listo: ahora es el plot de "+S.nombre+(LOCAL_MODE?" en este dispositivo. Para otros dispositivos usa Descargar archivo.":" para todo el equipo."))}
+  catch(e){edMsg(e&&e.code==="invalid_argument"?"No se pudo: tu acceso es de solo lectura o el plot es demasiado grande.":"No se pudo poner el plot. Intenta de nuevo.")}};
  $("#ed-openf").onclick=()=>$("#ed-openinp").click();
  $("#ed-openinp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const d=parsePlotFile(await f.text());pushUndo();Object.assign(ED,d,{id:null});ED.sel.clear();syncInputs();changed();edMsg("Archivo abierto: "+(d.nombre||f.name)+". Al guardar se crea un plot nuevo.")}catch(err){edMsg(typeof err==="string"?err:"No se pudo leer el archivo.")}};
