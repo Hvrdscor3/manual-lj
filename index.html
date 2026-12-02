@@ -33,7 +33,13 @@ input[type=range]{accent-color:var(--accent);width:110px}
 nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
 .tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;color:var(--muted);font-weight:700;font-size:14px;white-space:nowrap}
 .tab[aria-selected=true]{color:var(--fg);border-color:var(--accent)}
-main{padding-block:28px 64px;display:flex;flex-direction:column;gap:28px}
+.playbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:20px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.pbl{font-family:var(--f-mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:var(--panel2);border:0;padding:7px 14px;cursor:pointer;font-size:13px;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+main{padding-block:20px 64px;display:flex;flex-direction:column;gap:28px}
 h1,h2,h3{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.03em;text-wrap:balance;margin:0;line-height:1.05}
 h1{font-size:clamp(34px,6vw,54px);font-weight:800}
 h2{font-size:30px;font-weight:800}
@@ -116,9 +122,6 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
       <label class="ctl" for="sel-sucursal">Sucursal
         <select id="sel-sucursal"><option value="">Elige…</option></select>
       </label>
-      <label class="ctl" for="bpm">BPM <input id="bpm" type="range" min="90" max="150" value="124"><span class="bpmv" id="bpmv">124</span></label>
-      <label class="ctl" for="vista">Vista <select id="vista"><option value="frente">Frente</option><option value="arriba">Arriba</option><option value="3d">3D</option></select></label>
-      <button class="btn" id="play" type="button" aria-pressed="false">Pausa</button>
     </div>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" id="t-mov" data-v="mov" aria-selected="true">Movimientos básicos</button>
@@ -129,6 +132,14 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
   </div>
 </header>
 
+<div class="wrap"><div class="playbar" id="playbar">
+  <span class="pbl">Diagramas</span>
+  <div class="seg" role="group" aria-label="Vista de los diagramas">
+    <button type="button" data-vista="frente" aria-pressed="false">Frente</button><button type="button" data-vista="arriba" aria-pressed="false">Arriba</button><button type="button" data-vista="3d" aria-pressed="false">3D</button>
+  </div>
+  <label class="ctl" for="bpm">BPM <input id="bpm" type="range" min="90" max="150" value="124"><span class="bpmv" id="bpmv">124</span></label>
+  <button class="btn" id="play" type="button" aria-pressed="false">Pausa</button>
+</div></div>
 <main class="wrap" id="main"></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -397,6 +408,7 @@ function render(){
  sel.value=suc||"";
  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===view));
  $("#t-suc").textContent=S_?`Escenas · ${S_.nombre}`:"Escenas de mi sucursal";
+ $("#playbar").hidden=view==="plot";
  if(view==="plot"){main.innerHTML=editorHTML();initEditor();return}
  let h="";
  if(view==="mov"){
@@ -431,7 +443,8 @@ sel.onchange=()=>setSuc(sel.value,true);
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{view=t.dataset.v;render()});
 window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(SUCURSALES.some(s=>s.id===id)&&id!==suc)setSuc(id,true)});
 const bpmEl=$("#bpm");bpmEl.oninput=()=>{bpm=+bpmEl.value;$("#bpmv").textContent=bpm};
-const vistaEl=$("#vista");vistaEl.value=VISTA;vistaEl.onchange=()=>{VISTA=vistaEl.value;try{localStorage.setItem("lj-vista",VISTA)}catch(e){}vizzes.forEach(v=>draw(v,B))};
+const vistaBtns=document.querySelectorAll("[data-vista]"),syncVista=()=>vistaBtns.forEach(b=>b.setAttribute("aria-pressed",b.dataset.vista===VISTA));
+vistaBtns.forEach(b=>b.onclick=()=>{VISTA=b.dataset.vista;try{localStorage.setItem("lj-vista",VISTA)}catch(e){}syncVista();vizzes.forEach(v=>draw(v,B))});syncVista();
 const playEl=$("#play");const setPlay=()=>{playEl.textContent=playing?"Pausa":"Reproducir";playEl.setAttribute("aria-pressed",!playing)};
 playEl.onclick=()=>{playing=!playing;setPlay()};setPlay();
 /* ===== EDITOR DE PLOTS ===== */
