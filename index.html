@@ -115,6 +115,9 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .edside table{font-size:12.5px}
 @media (max-width:1100px){.ed{grid-template-columns:minmax(0,1fr) 270px}.ed>.edside:first-child{grid-column:1/-1}}
 @media (max-width:760px){.ed{grid-template-columns:1fr}}
+.mf{display:flex;flex-direction:column;gap:8px}.mfr{display:flex;flex-direction:column;gap:8px;border:1px solid #2a3150;border-radius:8px;padding:10px}
+.mfl{display:flex;flex-wrap:wrap;gap:6px}.mfc{display:inline-flex;align-items:center;gap:4px;font-size:12px;border:1px solid #2a3150;border-radius:999px;padding:2px 4px 2px 10px}.mfc small{opacity:.6}
+.mfc button{background:none;border:0;color:inherit;cursor:pointer;font-size:14px;padding:0 6px}a.btn{text-decoration:none;display:inline-flex;align-items:center}
 @media (max-width:560px){.grid{grid-template-columns:1fr}input[type=range]{width:80px}.brand b{font-size:22px}}
 </style>
 
@@ -273,7 +276,7 @@ function rigPlot(P){const s=12/Math.max(P.w,P.h),W=P.w*s,D=P.h*s,H=4,yT=H-.4,C=[
  const fx=P.items.filter(i=>i.t==="beam").map(i=>{const x=i.x*s,z=i.y*s,f=frame(x,z),off=V3.dot(V3.sub([x,0,z],C),f.lat),half=Math.abs(f.lat[0])*W/2+Math.abs(f.lat[2])*D/2;
   return{p:[x,yT,z],...f,k:Math.max(-1,Math.min(1,off/(half||1))),ang:Math.atan2(z-C[2],x-C[0]),s:i.s,m:modelOf(i)}});
  fx.sort((a,b)=>a.ang-b.ang).forEach((b,i)=>b.idx=i);
- const glow=P.items.filter(i=>["flasher","blinder","blinder2"].includes(i.t)).map(i=>({p:[i.x*s,yT,i.y*s],t:i.t,s:i.s,m:modelOf(i),v:(i.rot||0)%180!==0}));
+ const glow=P.items.filter(i=>["flasher","blinder","blinder2"].includes(i.t)).map(i=>({p:[i.x*s,yT,i.y*s],t:i.t,s:i.s,m:kindOf(modelOf(i)),v:(i.rot||0)%180!==0}));
  const lz=P.items.filter(i=>i.t==="laser"||i.t==="lztri").map(i=>{const x=i.x*s,z=i.y*s,v=(i.rot||0)%180!==0;return{p:[x,yT,z],ax:v?[0,0,1]:[1,0,0],step:(i.len||100)*s/6,...frame(x,z),t:i.t,m:modelOf(i),n:i.t==="lztri"?6:8,s:i.s,ang:Math.atan2(z-C[2],x-C[0])}});
  lz.sort((a,b)=>a.ang-b.ang).forEach((e,i)=>e.idx=i);
  const lines=[];P.items.forEach(i=>{if(i.t==="laser"||i.t==="truss"){const L=(i.len||(i.t==="truss"?200:88))*s/2,v=(i.rot||0)%180!==0,x=i.x*s,z=i.y*s;lines.push([[v?x:x-L,yT+.05,v?z-L:z],[v?x:x+L,yT+.05,v?z+L:z],i.t])}});
@@ -314,13 +317,13 @@ function draw3D(v,B){
   if(fx.s==="rep"){heads.push([a,"#ff4d5e",1]);return}
   let I=ef(B,fx.idx,n);if(fx.s==="int"&&Math.sin(B*7.3+fx.idx*2.1)<-.55)I=0;
   const [u,vv]=f(t,fx.idx,n,fx.k),hp=hitRoom(fx.p,aim(fx,u,vv),R),b=P(hp);heads.push([a,col,I]);if(!b||I<=0)return;
-  if(fx.m==="sauron"){/* Sauron Lite: cabeza láser RGB. Abanico de líneas finas que sigue el movimiento, por encima del público, y aro LED */
+  if(kindOf(fx.m)==="laserhead"){/* Sauron Lite: cabeza láser RGB. Abanico de líneas finas que sigue el movimiento, por encima del público, y aro LED */
    const lc=["#ff4d5e","#49f28a","#4d7cff"],vl=Math.max(vv,-.05);ctx.lineWidth=1;
    for(let j=0;j<7;j++){const h2=hitRoom(fx.p,aim(fx,u+(j-3)*.09*(.6+.4*S(TAU*B/4)),vl),R),q=P(h2);if(!q)continue;const lcol=lc[(j+fx.idx)%3];
     ctx.strokeStyle=rgba(lcol,.75*I);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.fillStyle=rgba(lcol,.9*I);ctx.beginPath();ctx.arc(q.x,q.y,1.6,0,TAU);ctx.fill()}
    ctx.lineWidth=Math.max(1.5,.05*a.s);ctx.strokeStyle=`hsla(${(B*120+fx.idx*60)%360},100%,60%,.9)`;ctx.beginPath();ctx.arc(a.x,a.y,Math.max(4,.15*a.s),0,TAU);ctx.stroke();return}
   const kd=kindOf(fx.m||"beam"),M=fx.m==="elite"?[.035,.55,.16,1.3,.8]:fx.m==="alpha150"?[.13,.42,.1,1.3,.55]:({beam:[.07,.5,.13,1.4,.7],spot:[.11,.42,.1,1.3,.55],wash:[.26,.2,.05,1.7,.45]}[kd]||[.07,.5,.13,1.4,.7]);
-  const len=Math.hypot(...V3.sub(hp,fx.p)),w1=Math.max(2,(M[0]*len+.05)*b.s),w0=Math.max(1,(fx.m==="wash"?.15:.05)*a.s);
+  const len=Math.hypot(...V3.sub(hp,fx.p)),w1=Math.max(2,(M[0]*len+.05)*b.s),w0=Math.max(1,(kd==="wash"?.15:.05)*a.s);
   const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
   const g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,rgba(col,M[1]*I*hz));g.addColorStop(1,rgba(col,M[2]*I*hz));
   ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x+nx*w0,a.y+ny*w0);ctx.lineTo(b.x+nx*w1,b.y+ny*w1);ctx.lineTo(b.x-nx*w1,b.y-ny*w1);ctx.lineTo(a.x-nx*w0,a.y-ny*w0);ctx.closePath();ctx.fill();
@@ -333,7 +336,7 @@ function draw3D(v,B){
   const col=lzCols[e.idx%lzCols.length],spread=.35+.35*(.5-.5*C(TAU*B/8)),sweep=.45*S(TAU*B/4+e.idx*.9);
   const ray=(o0,u,vv)=>{const a0=P(o0),hp=hitRoom(o0,aim(e,u,vv),R),b=P(hp);if(!a0||!b)return;ctx.strokeStyle=rgba(col,.75*I);ctx.beginPath();ctx.moveTo(a0.x,a0.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.fillStyle=rgba(col,.9*I);ctx.beginPath();ctx.arc(b.x,b.y,1.6,0,TAU);ctx.fill()};
   ctx.lineWidth=1;
-  if(e.m==="triton"){/* Sunstar Triton: 6 láseres RGB con tilt común y paneo independiente cada uno */
+  if(kindOf(e.m)==="triton"){/* Sunstar Triton: 6 láseres RGB con tilt común y paneo independiente cada uno */
    const vv=.06+.12*S(TAU*B/8+e.idx*.5);for(let j=0;j<6;j++)ray(V3.add(e.p,V3.mul(e.ax||e.lat,(j-2.5)*(e.step||.09))),.55*S(TAU*B/4+j*1.05+e.idx*.9),vv)}
   else if(e.t==="lztri"){/* Barra de 6 láseres pequeños: 6 salidas en fila, una línea cada una, casi paralelas */
    const vv=.06+.1*S(TAU*B/4+e.idx*.6);for(let j=0;j<6;j++)ray(V3.add(e.p,V3.mul(e.ax||e.lat,(j-2.5)*(e.step||.09))),sweep+(j-2.5)*.05*spread,vv)}
@@ -352,7 +355,7 @@ function draw3D(v,B){
    ctx.strokeStyle=rgba("#f4f2ff",.12+.88*I);ctx.lineWidth=lw;ctx.stroke();ctx.lineCap="butt";
    if(I>.3){ctx.globalCompositeOperation="lighter";const rg=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,lw*4);rg.addColorStop(0,rgba("#f4f2ff",.35*I));rg.addColorStop(1,rgba("#f4f2ff",0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(a.x,a.y,lw*4,0,TAU);ctx.fill();ctx.globalCompositeOperation="source-over"}
    return}
-  if(gl.m==="rigel200"){/* Rigel 200: 8 secciones RGB + 8 blancas. Blancas en remates; RGB siguen el color de la escena */
+  if(gl.m==="rigel"){/* Rigel 200: 8 secciones RGB + 8 blancas. Blancas en remates; RGB siguen el color de la escena */
    const pw=Math.max(18,.6*a.s),ph=Math.max(6,.16*a.s),x=a.x-pw/2,y=a.y-ph/2,sw=pw/8,rgb=cols[0];
    ctx.fillStyle="#1d2238";rr(x-2,y-2,pw+4,ph+4,2);ctx.fill();ctx.strokeStyle="#3a4266";ctx.lineWidth=1;ctx.stroke();
    for(let k=0;k<8;k++){const ci=o.efecto==="chase"?(Math.floor(B*4)%8===k?1:.1):o.efecto==="strobe"?INT.strobe(B):.15;
@@ -528,6 +531,21 @@ const CATALOGO={
  antari:{kind:"humo",tipo:"Máquina de humo",spec:"Modelo exacto de Antari por confirmar",url:""},
  triton:{kind:"triton",tipo:"Barra de 6 láseres RGB con paneo independiente",spec:"6 láseres RGB de 1 W · tilt y 6 paneos independientes · DMX 14/35 canales",url:"https://sunstar.com.mx/product/triton/"}};
 const kindOf=m=>(CATALOGO[m]&&CATALOGO[m].kind)||m;
+/* Modelos propios: los agrega el equipo (buscador con IA o a mano). Viajan dentro de cada plot en "modelos". */
+const KINDS={beam:[["beam","Beam (haz muy cerrado)"],["spot","Spot (gobos, haz medio)"],["wash","Wash (luz abierta)"],["laserhead","Cabeza láser"]],flasher:[["barra","Barra flasher"],["strobe","Strobe"]],
+ blinder:[["4f","Cegadora de 4 focos"],["2f","Cegadora de 2 focos"],["8f","Cegadora de 8 focos"],["matriz","Cegadora matriz"],["rigel","Barra cegadora con LED RGB"],["hidra","Cegadora de 4 celdas COB"]],
+ laser:[["abanico","Láser de abanico (un cañón)"]],lztri:[["barra6","Barra de varios láseres fijos"],["triton","Barra de láseres con paneo independiente"]],humo:[["humo","Humo o haze"]]};
+KINDS.blinder2=KINDS.blinder;
+function cleanModel(d){if(!d||typeof d!=="object"||!KINDS[d.t])return null;const nombre=String(d.nombre||"").replace(/\s+/g," ").trim().slice(0,60);if(!nombre)return null;
+ const ks=KINDS[d.t].map(k=>k[0]),url=String(d.url||"").trim();
+ return{id:("u_"+d.t+"_"+slugOf(nombre)).slice(0,60),t:d.t,nombre,kind:ks.includes(d.kind)?d.kind:ks[0],tipo:String(d.tipo||"").slice(0,120),spec:String(d.spec||"").slice(0,300),
+  url:/^https:\/\/[^\s"'<>]+$/.test(url)?url.slice(0,300):"",custom:true}}
+function registerModels(list){const out=[];(Array.isArray(list)?list:[]).slice(0,100).forEach(d=>{const m=cleanModel(d);if(!m)return;const L=MODELOS[m.t],i=L.findIndex(x=>x[0]===m.id);
+ if(i>=0)L[i]=[m.id,m.nombre];else L.push([m.id,m.nombre]);CATALOGO[m.id]=m;out.push(m)});return out}
+function modelsUsed(items){return[...new Set(items.map(i=>i.m))].filter(id=>CATALOGO[id]&&CATALOGO[id].custom).map(id=>{const{custom,...m}=CATALOGO[id];return m})}
+const LIB_KEY="lj-modelos";
+function libRead(){try{const a=JSON.parse(localStorage.getItem(LIB_KEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+function libWrite(a){try{localStorage.setItem(LIB_KEY,JSON.stringify(a))}catch(e){}}
 const modelOf=it=>{const L=MODELOS[it.t];if(!L)return null;return L.some(x=>x[0]===it.m)?it.m:L[0][0]};
 const modelName=(t,m)=>{const L=MODELOS[t];return(L.find(x=>x[0]===m)||L[0])[1]};
 function countRows(P){const m=new Map();P.items.forEach(i=>{if(!FIXT.includes(i.t))return;const md=modelOf(i),k=i.t+"|"+md;let r=m.get(k);
@@ -550,11 +568,11 @@ function itemSVG(it,C){
    `<circle cx="${x}" cy="${y}" r="15" fill="${C.fill}" stroke="${c}" stroke-width="3"/>${m==="spot"?`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="${c}" stroke-width="1.5"/>`:""}<circle cx="${x}" cy="${y}" r="${m==="spot"?3.5:5}" fill="${c}"/>`)}
   case "flasher":{if(modelOf(it)==="strobe")return`<rect x="${x-11}" y="${y-11}" width="22" height="22" rx="2" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-width="2"/><path d="M${x-6} ${y-5}L${x+2} ${y}L${x-2} ${y}L${x+6} ${y+5}" fill="none" stroke="${c}" stroke-width="1.5"/>`;
    const w=v?14:30,h=v?30:14;return`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2"/>`}
-  case "blinder":{if(modelOf(it)==="rigel200")return`<rect x="${x-18}" y="${y-8}" width="36" height="16" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[...Array(8)].map((_,k)=>`<rect x="${x-16+k*4}" y="${y-5}" width="3" height="10" fill="${c}" fill-opacity="${k%2?.45:.85}"/>`).join("");
-   const two=modelOf(it)==="2f";return`<rect x="${x-15}" y="${y-(two?10:15)}" width="30" height="${two?20:30}" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+(two?[[-6,0],[6,0]]:[[-6,-6],[6,-6],[-6,6],[6,6]]).map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="${two?5:4}" fill="${c}" fill-opacity=".7"/>`).join("")}
+  case "blinder":{if(kindOf(modelOf(it))==="rigel")return`<rect x="${x-18}" y="${y-8}" width="36" height="16" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[...Array(8)].map((_,k)=>`<rect x="${x-16+k*4}" y="${y-5}" width="3" height="10" fill="${c}" fill-opacity="${k%2?.45:.85}"/>`).join("");
+   const two=kindOf(modelOf(it))==="2f";return`<rect x="${x-15}" y="${y-(two?10:15)}" width="30" height="${two?20:30}" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+(two?[[-6,0],[6,0]]:[[-6,-6],[6,-6],[-6,6],[6,6]]).map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="${two?5:4}" fill="${c}" fill-opacity=".7"/>`).join("")}
   case "humo":return`<rect x="${x-13}" y="${y-9}" width="26" height="18" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/><circle cx="${x+15}" cy="${y-6}" r="4" fill="${c}" fill-opacity=".35"/><circle cx="${x+21}" cy="${y-11}" r="5" fill="${c}" fill-opacity=".22"/>`;
-  case "blinder2":{if(modelOf(it)==="hidra")return`<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[[-8,-8],[8,-8],[-8,8],[8,8]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="6" fill="${c}" fill-opacity=".55" stroke="${c}"/>`).join("");
-   if(modelOf(it)==="8f")return`<rect x="${x-20}" y="${y-11}" width="40" height="22" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[-12,-4,4,12].flatMap(a=>[-5,5].map(b=>`<circle cx="${x+a}" cy="${y+b}" r="3" fill="${c}" fill-opacity=".7"/>`)).join("");
+  case "blinder2":{if(kindOf(modelOf(it))==="hidra")return`<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[[-8,-8],[8,-8],[-8,8],[8,8]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="6" fill="${c}" fill-opacity=".55" stroke="${c}"/>`).join("");
+   if(kindOf(modelOf(it))==="8f")return`<rect x="${x-20}" y="${y-11}" width="40" height="22" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[-12,-4,4,12].flatMap(a=>[-5,5].map(b=>`<circle cx="${x+a}" cy="${y+b}" r="3" fill="${c}" fill-opacity=".7"/>`)).join("");
    return`<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/><path d="M${x-5.7} ${y-17}V${y+17}M${x+5.7} ${y-17}V${y+17}M${x-17} ${y-5.7}H${x+17}M${x-17} ${y+5.7}H${x+17}" stroke="${c}" stroke-opacity=".6"/>`}
   case "laser":{const L=(it.len||88)/2,col=it.s!=="ok"?c:C.laser;return`<line x1="${v?x:x-L}" y1="${v?y-L:y}" x2="${v?x:x+L}" y2="${v?y+L:y}" stroke="${col}" stroke-width="6" stroke-linecap="round"/>`}
   case "lztri":{const L=(it.len||100)/2,col=it.s!=="ok"?c:C.laser;let o=`<rect x="${v?x-7:x-L}" y="${v?y-L:y-7}" width="${v?14:2*L}" height="${v?2*L:14}" rx="7" fill="${C.fill}" stroke="${col}" stroke-width="1.5"/>`;for(let k=0;k<6;k++){const d=-L+2*L*(k+.5)/6,px=v?x:x+d,py=v?y+d:y;o+=`<path d="M${px} ${py-5}L${px+4.5} ${py+4}L${px-4.5} ${py+4}Z" fill="${col}"/>`}return o}
@@ -607,8 +625,8 @@ function fromSuc(S){const p=S.plot,[vx,vy,vw,vh]=p.vb||[40,10,820,1050],it=[],a=
  return{w:vw,h:vh,items:it}}
 
 /* Borrador local */
-function saveDraft(){try{localStorage.setItem("lj-plot-draft",JSON.stringify({w:ED.w,h:ED.h,items:ED.items,nombre:ED.nombre,sucursal:ED.sucursal,autor:ED.autor,id:ED.id}))}catch(e){}}
-function loadDraft(){try{const d=JSON.parse(localStorage.getItem("lj-plot-draft")||"null");if(!d||!Array.isArray(d.items))return null;
+function saveDraft(){try{localStorage.setItem("lj-plot-draft",JSON.stringify({w:ED.w,h:ED.h,items:ED.items,modelos:modelsUsed(ED.items),nombre:ED.nombre,sucursal:ED.sucursal,autor:ED.autor,id:ED.id}))}catch(e){}}
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem("lj-plot-draft")||"null");if(!d||!Array.isArray(d.items))return null;registerModels(d.modelos);
  return{...newED(),w:+d.w||880,h:+d.h||560,items:d.items.map(clean).filter(Boolean),nombre:String(d.nombre||""),sucursal:String(d.sucursal||""),autor:String(d.autor||""),id:d.id?String(d.id):null}}catch(e){return null}}
 
 /* Dibujo */
@@ -659,6 +677,7 @@ function editorHTML(){
    <button class="btn" type="button" data-op="dup">Duplicar</button><button class="btn" type="button" data-op="rot">Rotar 90°</button>
   </div>
   <div class="tools2"><button class="btn" type="button" id="ed-undo">Deshacer</button><button class="btn" type="button" id="ed-redo">Rehacer</button></div>
+  <h4>Buscar modelo</h4><div id="ed-mf" class="mf"></div>
  </aside>
  <div class="edmain">
   <div class="edbar">
@@ -685,9 +704,63 @@ function editorHTML(){
 </div>`}
 
 function drawEd(){const svg=$("#ed-svg");if(!svg)return;svg.setAttribute("viewBox",`0 0 ${ED.w} ${ED.h}`);svg.innerHTML=plotInner(ED,"dark",true)}
+/* ===== BUSCADOR DE MODELOS (IA) ===== */
+let SAMPLE=null,MF={t:"",q:"",busy:false,res:null,msg:"",ctl:null};
+const AI_ERR={not_granted:"La búsqueda con IA está desactivada para esta página. Puedes activarla en los permisos del artefacto o llenar los datos a mano.",rate_limited:"Llegaste al límite de uso por ahora. Intenta más tarde o llena los datos a mano.",
+ invalid_json:"No se pudo leer la respuesta. Vuelve a buscar.",offline:"Sin conexión. Revisa tu internet.",cancelled:"Búsqueda cancelada."};
+function mfPrompt(q,t){return`Eres experto en equipo de iluminación para shows y antros. Identifica este equipo: "${q.replace(/"/g,"'")}".${t?" Es del tipo: "+ENOM[t]+".":""}
+Responde SOLO un objeto JSON con estas claves:
+"encontrado": true o false,
+"nombre": marca y modelo exactos, corto (ej. "Chauvet Intimidator Spot 360"),
+"t": uno de ${FIXT.map(x=>'"'+x+'" ('+ENOM[x]+')').join(", ")},
+"kind": según "t", uno de estos: ${Object.entries(KINDS).filter(([k])=>k!=="blinder2").map(([k,l])=>k+" → "+l.map(x=>'"'+x[0]+'" '+x[1]).join(" | ")).join("; ")} (blinder2 usa los mismos que blinder),
+"tipo": descripción corta en español (ej. "Cabeza móvil spot LED de 100 W"),
+"spec": especificaciones clave en una línea separadas por " · " (fuente de luz y potencia, ángulo, pan/tilt, canales DMX). Solo datos que conozcas con seguridad,
+"url": página oficial del producto en el sitio del fabricante solo si la conoces con certeza, si no "",
+"nota": qué datos hay que confirmar, o "".
+No inventes datos. Si no reconoces el modelo, pon "encontrado": false y deja vacío lo que no sepas.`}
+async function mfSearch(){const q=(MF.q||"").trim();if(!q){MF.msg="Escribe la marca y el modelo.";renderFinder();return}
+ if(!SAMPLE){MF.msg="La búsqueda con IA solo funciona al abrir el manual en claude.ai. Llena los datos a mano.";MF.res={nombre:q,t:MF.t||"beam"};renderFinder();return}
+ MF.ctl&&MF.ctl.abort();MF.ctl=new AbortController();MF.busy=true;MF.msg="Buscando…";renderFinder();
+ try{const r=await SAMPLE.json(mfPrompt(q,MF.t),{modelTier:"default",signal:MF.ctl.signal});const d=r&&typeof r==="object"?r:{};
+  const t=KINDS[d.t]?d.t:(MF.t||"beam");MF.res={nombre:String(d.nombre||q),t,kind:d.kind,tipo:d.tipo||"",spec:d.spec||"",url:d.url||""};
+  MF.msg=d.encontrado===false?"La IA no reconoció ese modelo con seguridad. Revisa y completa los datos.":"Revisa los datos antes de agregarlo."+(d.nota?" Por confirmar: "+String(d.nota).slice(0,200):"")}
+ catch(e){MF.msg=AI_ERR[e&&e.code]||"No se pudo buscar. Intenta de nuevo o llena los datos a mano.";if(!MF.res)MF.res={nombre:q,t:MF.t||"beam"}}
+ MF.busy=false;renderFinder()}
+function renderFinder(){const el=$("#ed-mf");if(!el)return;const r=MF.res,q=MF.q||"",lib=libRead().map(cleanModel).filter(Boolean);
+ let h=`<label class="f" for="mf-q">Marca y modelo<input id="mf-q" type="search" maxlength="80" placeholder="Ej. Chauvet Intimidator Spot 360" value="${esc(q)}"></label>
+ <label class="f" for="mf-t">Tipo<select id="mf-t"><option value="">Que lo detecte la IA</option>${FIXT.map(t=>`<option value="${t}"${MF.t===t?" selected":""}>${ENOM[t]}</option>`).join("")}</select></label>
+ <div class="row2"><button class="btn pri" type="button" id="mf-go"${MF.busy?" disabled":""}>${MF.busy?"Buscando…":SAMPLE?"Buscar con IA":"Buscar"}</button>${q.trim()?`<a class="btn" href="https://www.google.com/search?q=${encodeURIComponent(q.trim()+" ficha técnica")}" target="_blank" rel="noopener">Google ↗</a>`:""}<button class="btn" type="button" id="mf-hand">A mano</button></div>
+ ${SAMPLE||!LOCAL_MODE?"":`<p class="hint" style="margin:0">La búsqueda con IA funciona al abrir el manual en claude.ai. Aquí puedes dar de alta el modelo a mano.</p>`}
+ <div class="msg" role="status">${esc(MF.msg||"")}</div>`;
+ if(r){const t=KINDS[r.t]?r.t:"beam",ks=KINDS[t];
+  h+=`<div class="mfr"><label class="f" for="mf-n">Nombre<input id="mf-n" type="text" maxlength="60" value="${esc(r.nombre||"")}"></label>
+  <label class="f" for="mf-tt">Es un<select id="mf-tt">${FIXT.map(x=>`<option value="${x}"${x===t?" selected":""}>${ENOM[x]}</option>`).join("")}</select></label>
+  <label class="f" for="mf-k">En el simulador se ve como<select id="mf-k">${ks.map(([k,n])=>`<option value="${k}"${k===r.kind?" selected":""}>${n}</option>`).join("")}</select></label>
+  <label class="f" for="mf-d">Descripción<input id="mf-d" type="text" maxlength="120" value="${esc(r.tipo||"")}"></label>
+  <label class="f" for="mf-s">Especificaciones<input id="mf-s" type="text" maxlength="300" value="${esc(r.spec||"")}"></label>
+  <label class="f" for="mf-u">Página del fabricante<input id="mf-u" type="url" maxlength="300" placeholder="https://" value="${esc(r.url||"")}"></label>
+  <div class="row2"><button class="btn pri" type="button" id="mf-add">Agregar${selItems().some(i=>i.t===t)?" y asignar a la selección":""}</button><button class="btn" type="button" id="mf-x">Cancelar</button></div></div>`}
+ if(lib.length)h+=`<p class="hint" style="margin:6px 0 0">Modelos agregados en este dispositivo:</p><div class="mfl">${lib.map(m=>`<span class="mfc">${esc(m.nombre)} <small>${ENOM[m.t]}</small><button type="button" data-mfdel="${esc(m.id)}" aria-label="Quitar ${esc(m.nombre)} de la lista">×</button></span>`).join("")}</div>`;
+ el.innerHTML=h;
+ const qi=el.querySelector("#mf-q");qi.oninput=()=>{MF.q=qi.value};qi.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();mfSearch()}else e.stopPropagation()};
+ el.querySelector("#mf-t").onchange=e=>{MF.t=e.target.value};el.querySelector("#mf-go").onclick=mfSearch;
+ el.querySelector("#mf-hand").onclick=()=>{MF.res={nombre:(MF.q||"").trim(),t:MF.t||(selItems()[0]&&KINDS[selItems()[0].t]?selItems()[0].t:"beam")};MF.msg="";renderFinder()};
+ el.querySelectorAll("input").forEach(i=>i.addEventListener("keydown",e=>e.stopPropagation()));
+ const rd=()=>({nombre:el.querySelector("#mf-n").value,t:el.querySelector("#mf-tt").value,kind:el.querySelector("#mf-k").value,tipo:el.querySelector("#mf-d").value,spec:el.querySelector("#mf-s").value,url:el.querySelector("#mf-u").value.trim()});
+ const tt=el.querySelector("#mf-tt");if(tt)tt.onchange=()=>{MF.res=rd();renderFinder()};
+ const x=el.querySelector("#mf-x");if(x)x.onclick=()=>{MF.res=null;MF.msg="";renderFinder()};
+ const add=el.querySelector("#mf-add");if(add)add.onclick=()=>{const d=rd();if(d.url&&!/^https:\/\//.test(d.url)){MF.msg="La página debe empezar con https://";renderFinder();return}
+  const m=cleanModel(d);if(!m){MF.msg="Escribe el nombre del modelo.";renderFinder();return}registerModels([m]);
+  const lib2=libRead().filter(o=>{const c=cleanModel(o);return c&&c.id!==m.id});const{custom,...plain}=m;lib2.push(plain);libWrite(lib2);
+  const tgt=selItems().filter(i=>i.t===m.t);if(tgt.length){pushUndo();tgt.forEach(i=>i.m=m.id)}
+  MF.res=null;MF.q="";MF.msg=`${m.nombre} agregado${tgt.length?" y asignado a "+tgt.length+" equipo"+(tgt.length>1?"s":""):". Elígelo en Modelo al seleccionar un "+ENOM[m.t].toLowerCase()}.`;changed();renderFinder()};
+ el.querySelectorAll("[data-mfdel]").forEach(b=>b.onclick=()=>{const id=b.dataset.mfdel;libWrite(libRead().filter(o=>{const c=cleanModel(o);return c&&c.id!==id}));
+  if(!ED.items.some(i=>i.m===id)&&CATALOGO[id]&&CATALOGO[id].custom){const L=MODELOS[CATALOGO[id].t];const k=L.findIndex(z=>z[0]===id);if(k>=0)L.splice(k,1);delete CATALOGO[id]}
+  MF.msg="Quitado de la lista.";renderFinder();renderProps()})}
 function edMsg(t){const m=$("#ed-msg");if(m)m.textContent=t}
 function pushUndo(before){ED.undo.push(before||JSON.stringify(ED.items));if(ED.undo.length>60)ED.undo.shift();ED.redo=[]}
-function changed(){drawEd();renderProps();renderCount();saveDraft()}
+function changed(){drawEd();renderProps();renderCount();saveDraft();renderFinder()}
 function undo(){if(!ED.undo.length)return;ED.redo.push(JSON.stringify(ED.items));ED.items=JSON.parse(ED.undo.pop());ED.sel.clear();changed()}
 function redo(){if(!ED.redo.length)return;ED.undo.push(JSON.stringify(ED.items));ED.items=JSON.parse(ED.redo.pop());ED.sel.clear();changed()}
 const selItems=()=>ED.items.filter(i=>ED.sel.has(i.id));
@@ -713,7 +786,7 @@ function renderProps(){const el=$("#ed-props");if(!el)return;const s=selItems();
  if(!s.length){el.innerHTML=`<p class="hint" style="margin:0">Nada seleccionado. Usa Seleccionar y haz clic en un equipo, o arrastra para elegir varios.</p>`;return}
  const tipos=[...new Set(s.map(i=>ENOM[i.t]))].join(", "),one=s.length===1?s[0]:null,fx=s.some(i=>FIXT.includes(i.t));
  let h=`<p style="margin:0;font-size:13px">${s.length} seleccionado${s.length>1?"s":""} <span class="hint">· ${esc(tipos)}</span></p>`;
- const t0=s[0].t;if(s.every(i=>i.t===t0)&&MODELOS[t0]&&MODELOS[t0].length>1)h+=`<label class="f" for="ed-model">Modelo<select id="ed-model">${MODELOS[t0].map(([id,n])=>`<option value="${id}"${modelOf(s[0])===id?" selected":""}>${n}</option>`).join("")}</select></label>`;
+ const t0=s[0].t;if(s.every(i=>i.t===t0)&&MODELOS[t0])h+=`<label class="f" for="ed-model">Modelo<select id="ed-model">${MODELOS[t0].map(([id,n])=>`<option value="${esc(id)}"${modelOf(s[0])===id?" selected":""}>${esc(n)}</option>`).join("")}<option value="__buscar">＋ Buscar otro modelo…</option></select></label>`;
  if(fx)h+=`<div class="row2">${Object.entries(ST).map(([k,v])=>`<button class="btn" type="button" data-st="${k}" style="border-color:${v.c};color:${v.c}">${v.l}</button>`).join("")}</div>`;
  if(one&&(one.t==="laser"||one.t==="truss"||one.t==="lztri"))h+=`<label class="f" for="ed-len">Largo<input id="ed-len" type="number" min="10" max="2000" step="10" value="${one.len}"></label>`;
  if(one&&one.t==="zona")h+=`<div class="row2"><label class="f" for="ed-w" style="flex:1">Ancho<input id="ed-w" type="number" min="20" step="10" value="${one.w}"></label><label class="f" for="ed-h" style="flex:1">Alto<input id="ed-h" type="number" min="20" step="10" value="${one.h}"></label></div>`;
@@ -721,7 +794,7 @@ function renderProps(){const el=$("#ed-props");if(!el)return;const s=selItems();
  if(one&&one.t==="texto")h+=`<label class="f" for="ed-tsize">Tamaño<input id="ed-tsize" type="number" min="8" max="120" value="${one.size}"></label>`;
  h+=`<button class="btn" type="button" id="ed-del" style="color:#ff9aa5">Eliminar</button>`;
  el.innerHTML=h;
- const ms=el.querySelector("#ed-model");if(ms)ms.onchange=()=>{pushUndo();s.forEach(i=>i.m=ms.value);changed()};
+ const ms=el.querySelector("#ed-model");if(ms)ms.onchange=()=>{if(ms.value==="__buscar"){ms.value=modelOf(s[0]);MF.t=t0;MF.res=null;renderFinder();const q=$("#mf-q");if(q){q.scrollIntoView({block:"center"});q.focus()}return}pushUndo();s.forEach(i=>i.m=ms.value);changed()};
  el.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{pushUndo();s.filter(i=>FIXT.includes(i.t)).forEach(i=>i.s=b.dataset.st);changed()});
  const bind=(id,key,num)=>{const inp=el.querySelector("#"+id);if(inp)inp.onchange=()=>{pushUndo();const c=clean({...one,[key]:num?+inp.value:inp.value});Object.assign(one,c);changed()}};
  bind("ed-len","len",1);bind("ed-w","w",1);bind("ed-h","h",1);bind("ed-label","label",0);bind("ed-tsize","size",1);
@@ -741,7 +814,7 @@ function renderSaved(){const el=$("#ed-saved");if(!el)return;
  el.querySelectorAll("[data-delno]").forEach(b=>b.onclick=()=>{delAsk=null;renderSaved()});
  el.querySelectorAll("[data-delyes]").forEach(b=>b.onclick=async()=>{const id=b.dataset.delyes;delAsk=null;try{await DB.collection("plots").doc(id).delete();if(ED.id===id)ED.id=null;edMsg("Plot borrado.")}catch(e){edMsg("No se pudo borrar. Puede que tu acceso sea de solo lectura.")}renderSaved()});
 }
-function openSaved(id){const d=(SAVED||[]).find(x=>x.id===id);if(!d)return;
+function openSaved(id){const d=(SAVED||[]).find(x=>x.id===id);if(!d)return;registerModels(d.modelos);
  const keep={tool:ED.tool,sym:ED.sym,filaT:ED.filaT,filaN:ED.filaN};
  ED={...newED(),...keep,id:d.id,nombre:String(d.nombre||""),sucursal:String(d.sucursal||""),autor:String(d.autor||""),w:Math.max(200,Math.min(4000,+d.w||880)),h:Math.max(200,Math.min(4000,+d.h||560)),items:(Array.isArray(d.items)?d.items:[]).map(clean).filter(Boolean)};
  syncInputs();changed();edMsg("Plot abierto: "+ED.nombre)}
@@ -755,7 +828,7 @@ async function savePlot(copy){
  if(!DB){edMsg(savedErr||"Guardar no está disponible en esta vista.");return}
  if(copy||!ED.id)ED.id=uid();
  const nombre=(ED.nombre||"").trim()||"Plot sin nombre";
- try{await DB.collection("plots").doc(ED.id).set({nombre,sucursal:ED.sucursal||"",autor:(ED.autor||"").trim(),w:ED.w,h:ED.h,items:ED.items.map(clean).filter(Boolean),updatedAt:Date.now()});saveDraft();edMsg(copy?"Copia guardada.":"Guardado.")}
+ try{await DB.collection("plots").doc(ED.id).set({nombre,sucursal:ED.sucursal||"",autor:(ED.autor||"").trim(),w:ED.w,h:ED.h,items:ED.items.map(clean).filter(Boolean),modelos:modelsUsed(ED.items),updatedAt:Date.now()});saveDraft();edMsg(copy?"Copia guardada.":"Guardado.")}
  catch(e){edMsg(e&&e.code==="invalid_argument"?"No se pudo guardar: tu acceso es de solo lectura o el plot es demasiado grande.":e&&e.code==="quota_exceeded"?"Se llenó el espacio de guardado. Borra plots que ya no uses.":"No se pudo guardar. Intenta de nuevo en un momento.")}
 }
 
@@ -806,17 +879,17 @@ const slugOf=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").re
 const clampSize=(v,d)=>Math.max(200,Math.min(4000,+v||d));
 function plotFile(P){return JSON.stringify({formato:"lj-plot",version:1,nombre:P.nombre||"",sucursal:P.sucursal||"",autor:P.autor||"",w:P.w,h:P.h,
  simbologia:{beam:"Beam",flasher:"Flasher",blinder:"Cegadora",blinder2:"Cegadora modelo 2",laser:"Barra láser",lztri:"Barra de 6 láseres",truss:"Truss",zona:"Zona",texto:"Texto"},
- estados:{ok:"Funciona",int:"Intermitente",rep:"En reparación"},items:P.items.map(clean).filter(Boolean)},null,1)}
+ estados:{ok:"Funciona",int:"Intermitente",rep:"En reparación"},modelos:modelsUsed(P.items),items:P.items.map(clean).filter(Boolean)},null,1)}
 function parsePlotFile(text){let d;try{d=JSON.parse(text)}catch(e){throw"El archivo no es un plot válido (no se pudo leer)."}
- if(!d||!Array.isArray(d.items))throw"El archivo no tiene equipos de plot.";
+ if(!d||!Array.isArray(d.items))throw"El archivo no tiene equipos de plot.";const modelos=registerModels(d.modelos).map(({custom,...m})=>m);
  const items=d.items.slice(0,2000).map(clean).filter(Boolean);if(!items.length)throw"El archivo no tiene equipos reconocibles.";
- return{nombre:String(d.nombre||"").slice(0,60),sucursal:SUCURSALES.some(s=>s.id===d.sucursal)?d.sucursal:"",autor:String(d.autor||"").slice(0,40),w:clampSize(d.w,880),h:clampSize(d.h,560),items}}
+ return{nombre:String(d.nombre||"").slice(0,60),sucursal:SUCURSALES.some(s=>s.id===d.sucursal)?d.sucursal:"",autor:String(d.autor||"").slice(0,40),w:clampSize(d.w,880),h:clampSize(d.h,560),items,modelos}}
 async function downloadFile(P){if(!DL)return"La descarga de archivos no está disponible en esta vista.";
  try{await DL.save({filename:slugOf(P.nombre)+".ljplot.json",data:plotFile(P)});return"Archivo listo."}
  catch(e){return e&&e.code==="declined"?"Descarga cancelada.":e&&e.code==="host_unavailable"?"Esta app no puede guardar archivos. Ábrelo en un navegador o computadora.":"No se pudo descargar el archivo."}}
 
 let SUCPLOTS=null,impMsg="",clearAsk=false,SIMSEL="",SIMCAM=null,SIMHUMO=true;
-function sanitizePlot(d){return{nombre:String(d.nombre||"").slice(0,60),autor:String(d.autor||"").slice(0,40),w:clampSize(d.w,880),h:clampSize(d.h,560),items:(Array.isArray(d.items)?d.items:[]).slice(0,2000).map(clean).filter(Boolean),updatedAt:+d.updatedAt||0}}
+function sanitizePlot(d){registerModels(d&&d.modelos);return{nombre:String(d.nombre||"").slice(0,60),autor:String(d.autor||"").slice(0,40),w:clampSize(d.w,880),h:clampSize(d.h,560),items:(Array.isArray(d.items)?d.items:[]).slice(0,2000).map(clean).filter(Boolean),updatedAt:+d.updatedAt||0}}
 function plotDataHTML(d,S_){
  const rows=countRows(d),f=d.updatedAt?new Date(d.updatedAt).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"}):"";
  return`<section class="plot"><div class="psvg"><svg viewBox="0 0 ${d.w} ${d.h}" role="img" aria-label="Plot de luces de ${esc(S_.venue||S_.nombre)}, vista desde arriba">${plotInner({...d,sel:new Set(),sym:"none"},"dark",false)}</svg></div>
@@ -830,7 +903,7 @@ function renderSucPlot(){
  let h=imp?plotDataHTML(imp,S_):S_.plot?plotHTML(S_):`<section class="rules"><h2>Plot de luces</h2><p class="lead" style="margin-top:8px">Esta sucursal todavía no tiene plot. Impórtalo aquí abajo.</p></section>`;
  const eq=cur?countRows(cur):[];
  if(eq.length)h+=`<section class="rules"><h2>Equipo de la sucursal</h2><div class="eq">${eq.map(r=>{const c=CATALOGO[r.m];
-  return`<div class="eqi"><b>${r.tot} × ${esc(r.label)}</b>${c?`<span>${esc(c.tipo)}</span><span class="hint">${esc(c.spec)}</span><a href="${c.url}" target="_blank" rel="noopener">Ficha oficial ↗</a>`:`<span class="hint">${MODELOS[r.t].length>1&&MODELOS[r.t][0][0]===r.m?"Modelo por identificar":"Modelo genérico"}</span>`}</div>`}).join("")}</div></section>`;
+  return`<div class="eqi"><b>${r.tot} × ${esc(r.label)}</b>${c?`<span>${esc(c.tipo)}</span><span class="hint">${esc(c.spec)}${c.custom?" · Agregado por el equipo":""}</span>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">${c.custom?"Ficha del fabricante ↗":"Ficha oficial ↗"}</a>`:""}`:`<span class="hint">${MODELOS[r.t].length>1&&MODELOS[r.t][0][0]===r.m?"Modelo por identificar":"Modelo genérico"}</span>`}</div>`}).join("")}</div></section>`;
  const simOpts=[...S_.escenas.map((e,i)=>["s:"+i,e.nombre+" · "+e.momento,e]),...GENERALES.map((e,i)=>["g:"+i,e.nombre+" · general",e]),...MOVS.map(m=>["m:"+m.id,"Movimiento: "+m.nombre,{mov:m.id,beats:m.beats,colores:["Ámbar","Blanco"],efecto:"fijo"}])];
  if(!simOpts.some(x=>x[0]===SIMSEL))SIMSEL=simOpts[0][0];
  const rig0=cur?rigPlot(cur):rigLinea(S_.cabezas);
@@ -858,7 +931,7 @@ function renderSucPlot(){
    if(k==="top")SIMCAM.mode="top";else if(k==="3d")Object.assign(SIMCAM,{mode:"3d",yaw:rig.cam.yaw,pitch:rig.cam.pitch,dist:rig.cam.dist});
    else Object.assign(SIMCAM,{mode:"3d",pitch:.05,dist:Math.max(rig.W,rig.D)*.45});draw(sv,B)})}
  const say=t=>{impMsg=t;renderSucPlot()};
- const write=async d=>{try{await DB.collection("sucursales").doc(S_.id).set({...d,items:d.items.map(clean).filter(Boolean),sucursal:S_.id,updatedAt:Date.now()});clearAsk=false;say("Plot importado en "+S_.nombre+".")}
+ const write=async d=>{registerModels(d.modelos);try{await DB.collection("sucursales").doc(S_.id).set({...d,items:d.items.map(clean).filter(Boolean),modelos:modelsUsed(d.items.map(clean).filter(Boolean)),sucursal:S_.id,updatedAt:Date.now()});clearAsk=false;say("Plot importado en "+S_.nombre+".")}
   catch(e){say(e&&e.code==="invalid_argument"?"No se pudo importar: tu acceso es de solo lectura o el plot es demasiado grande.":"No se pudo importar. Intenta de nuevo.")}};
  const q=id=>el.querySelector("#"+id);
  if(q("imp-filebtn"))q("imp-filebtn").onclick=()=>q("imp-file").click();
@@ -951,8 +1024,10 @@ const useCap=n=>LOCAL_MODE?Promise.resolve(LOCAL[n]||null):window.claude.use(n);
   db.collection("sucursales").onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=sanitizePlot(d.data())});SUCPLOTS=m;renderSucPlot()},()=>{});
   renderSucPlot()});
  useCap("downloads").then(d=>{DL=d});
+ useCap("sample").then(sm=>{SAMPLE=sm||null;renderFinder()}).catch(()=>{});
 }
 
+registerModels(libRead());
 if(!reduce)B=.6;else B=1.3;
 render();
 </script>
