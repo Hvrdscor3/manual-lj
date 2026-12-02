@@ -53,6 +53,9 @@ h3{font-size:24px;font-weight:600}
 .pbtn span{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.eq{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:12px}
+.eqi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;min-width:0}
+.eqi b{font-size:15px}.eqi .hint{font-size:12px}.eqi a{color:var(--accent);font-size:12.5px;text-decoration:none}
 .sim{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .sim canvas{display:block;width:100%;max-width:100%;aspect-ratio:16/9;background:#080a12;border-radius:8px;touch-action:none;cursor:grab}
 .simhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
@@ -187,15 +190,15 @@ const SUCURSALES=[
   {nombre:"Cruce PDC",momento:"Drop",mov:"cruce",beats:2,colores:["Blanco","Rojo"],efecto:"strobe",nota:"Cruza el truss derecho contra el inferior (son los más completos). Flashers máximo 8 compases."},
   {nombre:"Frente al público",momento:"Breakdown",mov:"fan",beats:16,colores:["Magenta","Violeta"],efecto:"respira",nota:"Solo los 4 beams del truss frontal abren el fan hacia la pista; el perímetro queda en color fijo bajo."},
   {nombre:"Botella PDC",momento:"VIP / cumpleaños",mov:"foco",beats:8,colores:["Ámbar"],efecto:"pulso",nota:"Foco con los beams del truss derecho y los 2 blinders que funcionan al golpe."}]},
- {id:"satelite",nombre:"Satélite",cabezas:7,equipo:"31 beams · 56 barras láser de 6 cañones · 8 cegadoras",
-  plot:{autor:"Light Jockeys",vb:[0,0,880,500],
-   tipos:{beam:"Beams",lzbar:"Barras láser (6 cañones)",blinder:"Cegadoras",blinder2:"Cegadoras (modelo 2)"},
+ {id:"satelite",nombre:"Satélite",cabezas:7,equipo:"20 Elite Beam · 6 Alpha Spot 150 · 6 Rigel 200 · 56 Triton RGB · 2 cegadoras modelo 2 · 5 equipos por identificar",
+  plot:{autor:"Light Jockeys",vb:[0,0,880,500],lzModel:"triton",
+   tipos:{beam:"Beams y spots",lzbar:"Triton RGB (6 láseres)",blinder:"Rigel 200",blinder2:"Cegadoras (modelo 2)"},
    zonas:[[692,150,140,170,"CABINA DJ"]],
    textos:[[400,250,"PISTA",1]],
-   beam:[[95,62],[176,79],[273,70],[326,70],[387,70],[433,79],[502,79],[559,79],[634,106],[634,176],[634,229],[634,308],[176,405],[264,396],[317,405],[370,405],[427,405],[484,405],[546,405],[88,396],[48,383],
-    [493,42],[631,42],[748,59],[59,158],[59,295],[480,341],[616,367],[739,385],[722,194],[728,282]],
+   beam:[...[[95,62],[176,79],[273,70],[326,70],[387,70],[433,79],[502,79],[559,79],[634,106],[634,176],[634,229],[634,308],[176,405],[264,396],[317,405],[370,405],[427,405],[484,405],[546,405],[88,396]].map(([x,y])=>[x,y,null,"elite"]),
+    [48,383],...[[493,42],[631,42],[748,59],[480,341],[616,367],[739,385]].map(([x,y])=>[x,y,null,"alpha150"]),[59,158],[59,295],[722,194],[728,282]],
    lzbar:[...fila(92,128,92,220,7),...fila(92,242,92,334,7),...fila(576,128,576,240,7),...fila(594,253,594,341,7),...fila(220,180,319,180,7),...fila(385,172,488,172,7),...fila(235,312,337,312,7),...fila(411,286,513,286,7)],
-   blinder:[[669,44],[150,123],[440,114],[370,326],[150,359],[651,403]],
+   blinder:[[669,44],[150,123],[440,114],[370,326],[150,359],[651,403]].map(([x,y])=>[x,y,null,"rigel200"]),
    blinder2:[[766,189],[766,251]]},
   avisos:["La cabina está del lado derecho: los 4 beams de ese lado y los de la cabina nunca apuntan a la cara del DJ.","Láseres siempre por encima de las cabezas o al piso, nunca a la altura de los ojos.","Son 56 barras láser: úsalas por grupos (verticales contra horizontales), no todas al mismo tiempo, para que el drop tenga a dónde crecer.","No hay equipos marcados con falla en este plot. Si alguno falla, avísalo para actualizarlo."],
   escenas:[
@@ -271,7 +274,7 @@ function rigPlot(P){const s=12/Math.max(P.w,P.h),W=P.w*s,D=P.h*s,H=4,yT=H-.4,C=[
   return{p:[x,yT,z],...f,k:Math.max(-1,Math.min(1,off/(half||1))),ang:Math.atan2(z-C[2],x-C[0]),s:i.s,m:modelOf(i)}});
  fx.sort((a,b)=>a.ang-b.ang).forEach((b,i)=>b.idx=i);
  const glow=P.items.filter(i=>["flasher","blinder","blinder2"].includes(i.t)).map(i=>({p:[i.x*s,yT,i.y*s],t:i.t,s:i.s,m:modelOf(i),v:(i.rot||0)%180!==0}));
- const lz=P.items.filter(i=>i.t==="laser"||i.t==="lztri").map(i=>{const x=i.x*s,z=i.y*s;return{p:[x,yT,z],...frame(x,z),t:i.t,n:i.t==="lztri"?6:8,s:i.s,ang:Math.atan2(z-C[2],x-C[0])}});
+ const lz=P.items.filter(i=>i.t==="laser"||i.t==="lztri").map(i=>{const x=i.x*s,z=i.y*s;return{p:[x,yT,z],...frame(x,z),t:i.t,m:modelOf(i),n:i.t==="lztri"?6:8,s:i.s,ang:Math.atan2(z-C[2],x-C[0])}});
  lz.sort((a,b)=>a.ang-b.ang).forEach((e,i)=>e.idx=i);
  const lines=[];P.items.forEach(i=>{if(i.t==="laser"||i.t==="truss"){const L=(i.len||(i.t==="truss"?200:88))*s/2,v=(i.rot||0)%180!==0,x=i.x*s,z=i.y*s;lines.push([[v?x:x-L,yT+.05,v?z-L:z],[v?x:x+L,yT+.05,v?z+L:z],i.t])}});
  P.items.filter(i=>i.t==="lztri").forEach(i=>lines.push([[i.x*s-.08,yT,i.y*s],[i.x*s+.08,yT,i.y*s],"laser"]));
@@ -306,20 +309,23 @@ function draw3D(v,B){
   if(fx.s==="rep"){heads.push([a,"#ff4d5e",1]);return}
   let I=ef(B,fx.idx,n);if(fx.s==="int"&&Math.sin(B*7.3+fx.idx*2.1)<-.55)I=0;
   const [u,vv]=f(t,fx.idx,n,fx.k),hp=hitRoom(fx.p,aim(fx,u,vv),R),b=P(hp);heads.push([a,col,I]);if(!b||I<=0)return;
-  const M={beam:[.07,.5,.13,1.4,.7],spot:[.11,.42,.1,1.3,.55],wash:[.26,.2,.05,1.7,.45]}[fx.m||"beam"]||[.07,.5,.13,1.4,.7];
+  const kd=kindOf(fx.m||"beam"),M=fx.m==="elite"?[.035,.55,.16,1.3,.8]:fx.m==="alpha150"?[.13,.42,.1,1.3,.55]:({beam:[.07,.5,.13,1.4,.7],spot:[.11,.42,.1,1.3,.55],wash:[.26,.2,.05,1.7,.45]}[kd]||[.07,.5,.13,1.4,.7]);
   const len=Math.hypot(...V3.sub(hp,fx.p)),w1=Math.max(2,(M[0]*len+.05)*b.s),w0=Math.max(1,(fx.m==="wash"?.15:.05)*a.s);
   const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
   const g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,rgba(col,M[1]*I));g.addColorStop(1,rgba(col,M[2]*I));
   ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x+nx*w0,a.y+ny*w0);ctx.lineTo(b.x+nx*w1,b.y+ny*w1);ctx.lineTo(b.x-nx*w1,b.y-ny*w1);ctx.lineTo(a.x-nx*w0,a.y-ny*w0);ctx.closePath();ctx.fill();
   const r=w1*M[3],rg=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,r);rg.addColorStop(0,rgba(col,M[4]*I));rg.addColorStop(1,rgba(col,0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(b.x,b.y,r,0,TAU);ctx.fill();
-  if(fx.m==="spot"){ctx.strokeStyle=rgba(col,.8*I);ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(b.x,b.y,w1*.9,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(b.x,b.y,w1*.45,0,TAU);ctx.stroke()}});
+  if(fx.m==="elite"){const rr0=Math.max(4,.16*a.s);ctx.lineWidth=Math.max(1.5,.05*a.s);ctx.strokeStyle=`hsla(${(B*90+fx.idx*40)%360},100%,60%,.85)`;ctx.beginPath();ctx.arc(a.x,a.y,rr0,0,TAU);ctx.stroke()}
+  if(kd==="spot"){ctx.strokeStyle=rgba(col,.8*I);ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(b.x,b.y,w1*.9,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(b.x,b.y,w1*.45,0,TAU);ctx.stroke()}});
  /* Láseres: líneas finas por encima del público */
  const lzCols=o.colores.map(c=>c==="Blanco"||c==="Ámbar"?"#49f28a":COLORES[c]||"#49f28a"),nL=(R.lz||[]).length;
  (R.lz||[]).forEach(e=>{if(e.s==="rep")return;const a=P(e.p);if(!a)return;let I=o.efecto==="chase"?ef(B,e.idx,nL):ef(B,e.idx,nL);if(e.s==="int"&&Math.sin(B*6.1+e.idx*1.7)<-.55)I=0;if(I<=.05)return;
   const col=lzCols[e.idx%lzCols.length],spread=.35+.35*(.5-.5*C(TAU*B/8)),sweep=.45*S(TAU*B/4+e.idx*.9);
   const ray=(o0,u,vv)=>{const a0=P(o0),hp=hitRoom(o0,aim(e,u,vv),R),b=P(hp);if(!a0||!b)return;ctx.strokeStyle=rgba(col,.75*I);ctx.beginPath();ctx.moveTo(a0.x,a0.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.fillStyle=rgba(col,.9*I);ctx.beginPath();ctx.arc(b.x,b.y,1.6,0,TAU);ctx.fill()};
   ctx.lineWidth=1;
-  if(e.t==="lztri"){/* Barra de 6 láseres pequeños: 6 salidas en fila, una línea cada una, casi paralelas */
+  if(e.m==="triton"){/* Sunstar Triton: 6 láseres RGB con tilt común y paneo independiente cada uno */
+   const vv=.06+.12*S(TAU*B/8+e.idx*.5);for(let j=0;j<6;j++)ray(V3.add(e.p,V3.mul(e.lat,(j-2.5)*.09)),.55*S(TAU*B/4+j*1.05+e.idx*.9),vv)}
+  else if(e.t==="lztri"){/* Barra de 6 láseres pequeños: 6 salidas en fila, una línea cada una, casi paralelas */
    const vv=.06+.1*S(TAU*B/4+e.idx*.6);for(let j=0;j<6;j++)ray(V3.add(e.p,V3.mul(e.lat,(j-2.5)*.09)),sweep+(j-2.5)*.05*spread,vv)}
   else{/* Láser de abanico: un cañón que abre muchas líneas desde un punto */
    for(let j=0;j<e.n;j++)ray(e.p,sweep+spread*(j/(e.n-1)-.5)*2,.05+.12*S(TAU*B/2+j*.7+e.idx))}});
@@ -335,6 +341,14 @@ function draw3D(v,B){
    const lw=Math.max(3,.12*a.s);ctx.lineCap="round";ctx.strokeStyle="#2b3150";ctx.lineWidth=lw+2;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
    ctx.strokeStyle=rgba("#f4f2ff",.12+.88*I);ctx.lineWidth=lw;ctx.stroke();ctx.lineCap="butt";
    if(I>.3){ctx.globalCompositeOperation="lighter";const rg=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,lw*4);rg.addColorStop(0,rgba("#f4f2ff",.35*I));rg.addColorStop(1,rgba("#f4f2ff",0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(a.x,a.y,lw*4,0,TAU);ctx.fill();ctx.globalCompositeOperation="source-over"}
+   return}
+  if(gl.m==="rigel200"){/* Rigel 200: 8 secciones RGB + 8 blancas. Blancas en remates; RGB siguen el color de la escena */
+   const pw=Math.max(18,.6*a.s),ph=Math.max(6,.16*a.s),x=a.x-pw/2,y=a.y-ph/2,sw=pw/8,rgb=cols[0];
+   ctx.fillStyle="#1d2238";rr(x-2,y-2,pw+4,ph+4,2);ctx.fill();ctx.strokeStyle="#3a4266";ctx.lineWidth=1;ctx.stroke();
+   for(let k=0;k<8;k++){const ci=o.efecto==="chase"?(Math.floor(B*4)%8===k?1:.1):o.efecto==="strobe"?INT.strobe(B):.15;
+    ctx.fillStyle=rgba(rgb,.12+.8*ci*(gl.s==="rep"?0:1));ctx.fillRect(x+k*sw+1,y,sw-2,ph*.5);
+    ctx.fillStyle=rgba("#ffffff",.08+.92*I);ctx.fillRect(x+k*sw+1,y+ph*.55,sw-2,ph*.45)}
+   if(I>.3){ctx.globalCompositeOperation="lighter";const rg=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,pw);rg.addColorStop(0,rgba("#ffffff",.3*I));rg.addColorStop(1,rgba("#ffffff",0));ctx.fillStyle=rg;ctx.beginPath();ctx.arc(a.x,a.y,pw,0,TAU);ctx.fill();ctx.globalCompositeOperation="source-over"}
    return}
   const sz=Math.max(10,(gl.t==="blinder2"?.42:.38)*a.s),wide=gl.m==="2f"||gl.m==="8f",pw=wide?sz*1.4:sz,ph=wide?sz*.7:sz,x=a.x-pw/2,y=a.y-ph/2;
   ctx.fillStyle="#1d2238";rr(x,y,pw,ph,sz*.1);ctx.fill();ctx.strokeStyle="#3a4266";ctx.lineWidth=1;ctx.stroke();
@@ -484,13 +498,20 @@ const FIXT=["beam","flasher","blinder","blinder2","laser","lztri"];
 const ENOM={beam:"Beam",flasher:"Flasher",blinder:"Cegadora",blinder2:"Cegadora mod. 2",laser:"Láser de abanico",lztri:"Barra de 6 láseres",truss:"Truss",zona:"Zona",texto:"Texto"};
 const ENOMP={beam:"Beams",flasher:"Flashers",blinder:"Cegadoras",blinder2:"Cegadoras mod. 2",laser:"Láseres de abanico",lztri:"Barras de 6 láseres"};
 /* Modelos por tipo de equipo (el primero es el predeterminado) */
-const MODELOS={beam:[["beam","Beam"],["spot","Spot"],["wash","Wash"]],flasher:[["barra","Flasher de barra"],["strobe","Strobe LED"]],
- blinder:[["4f","Cegadora 4 focos"],["2f","Cegadora 2 focos"]],blinder2:[["matriz","Cegadora matriz"],["8f","Cegadora 8 focos"]],
- laser:[["abanico","Láser de abanico"]],lztri:[["barra6","Barra de 6 láseres"]]};
+const MODELOS={beam:[["beam","Beam genérico"],["elite","Sunstar Elite Beam"],["alpha150","Sunstar Alpha Spot 150"],["spot","Spot genérico"],["wash","Wash genérico"]],flasher:[["barra","Flasher de barra"],["strobe","Strobe LED"]],
+ blinder:[["4f","Cegadora 4 focos"],["2f","Cegadora 2 focos"],["rigel200","Sunstar Rigel 200"]],blinder2:[["matriz","Cegadora matriz"],["8f","Cegadora 8 focos"]],
+ laser:[["abanico","Láser de abanico"]],lztri:[["barra6","Barra de 6 láseres genérica"],["triton","Sunstar Triton RGB"]]};
+/* Fichas oficiales (sunstar.com.mx). Cómo se dibuja cada modelo: kind */
+const CATALOGO={
+ elite:{kind:"beam",tipo:"Cabeza móvil beam con aro LED RGB",spec:"LED de 120–200 W (la ficha menciona ambos) · haz 0–4° · prisma de 18 caras · 7 colores · 11 gobos · aro de 21 LED RGB · pan 540°, tilt 240° · DMX 13/15 canales",url:"https://sunstar.com.mx/product/elite-beam/"},
+ alpha150:{kind:"spot",tipo:"Cabeza móvil spot",spec:"LED blanco de 150 W · 15° · 7 colores · 8 gobos fijos y 6 rotativos · prisma de 3 caras rotativo · pan 540°, tilt 270° · DMX 12/14 canales",url:"https://sunstar.com.mx/product/alpha-spot/"},
+ rigel200:{kind:"rigel",tipo:"Estrobo LED de 8 secciones RGB y 8 blancas (se usa como cegadora)",spec:"864 LED RGB y 96 LED blancos · 60° · DMX 4/11/32/39 canales",url:"https://sunstar.com.mx/product/rigel-bar-2/"},
+ triton:{kind:"triton",tipo:"Barra de 6 láseres RGB con paneo independiente",spec:"6 láseres RGB de 1 W · tilt y 6 paneos independientes · DMX 14/35 canales",url:"https://sunstar.com.mx/product/triton/"}};
+const kindOf=m=>(CATALOGO[m]&&CATALOGO[m].kind)||m;
 const modelOf=it=>{const L=MODELOS[it.t];if(!L)return null;return L.some(x=>x[0]===it.m)?it.m:L[0][0]};
 const modelName=(t,m)=>{const L=MODELOS[t];return(L.find(x=>x[0]===m)||L[0])[1]};
 function countRows(P){const m=new Map();P.items.forEach(i=>{if(!FIXT.includes(i.t))return;const md=modelOf(i),k=i.t+"|"+md;let r=m.get(k);
- if(!r){r={t:i.t,label:MODELOS[i.t].length>1?modelName(i.t,md):ENOMP[i.t],tot:0,ok:0,int:0,rep:0};m.set(k,r)}r.tot++;r[i.s]++});
+ if(!r){r={t:i.t,m:md,label:MODELOS[i.t].length>1?modelName(i.t,md):ENOMP[i.t],tot:0,ok:0,int:0,rep:0};m.set(k,r)}r.tot++;r[i.s]++});
  return[...m.values()].sort((a,b)=>FIXT.indexOf(a.t)-FIXT.indexOf(b.t))}
 const countTable=rows=>`<div class="tblw"><table><thead><tr><th>Equipo</th><th>Total</th><th>Funciona</th><th>Interm.</th><th>Reparación</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.label)}</td><td>${r.tot}</td><td style="color:${ST.ok.c}">${r.ok}</td><td style="color:${ST.int.c}">${r.int||"–"}</td><td style="color:${ST.rep.c}">${r.rep||"–"}</td></tr>`).join("")}</tbody></table></div>`;
 const THEMES={
@@ -505,11 +526,12 @@ const ROTABLE=["flasher","laser","truss","lztri"];
 function itemSVG(it,C){
  const x=it.x,y=it.y,c=C.st[it.s]||C.st.ok,r=it.rot||0,v=r%180!==0;
  switch(it.t){
-  case "beam":{const m=modelOf(it);return m==="wash"?`<circle cx="${x}" cy="${y}" r="15" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-width="3"/>`:
-   `<circle cx="${x}" cy="${y}" r="15" fill="${C.fill}" stroke="${c}" stroke-width="3"/>${m==="spot"?`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="${c}" stroke-width="1.5"/>`:""}<circle cx="${x}" cy="${y}" r="${m==="spot"?3.5:5}" fill="${c}"/>`}
+  case "beam":{const m=kindOf(modelOf(it)),ring=modelOf(it)==="elite"?`<circle cx="${x}" cy="${y}" r="19" fill="none" stroke="${c}" stroke-width="1.2" stroke-dasharray="3 2"/>`:"";return ring+(m==="wash"?`<circle cx="${x}" cy="${y}" r="15" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-width="3"/>`:
+   `<circle cx="${x}" cy="${y}" r="15" fill="${C.fill}" stroke="${c}" stroke-width="3"/>${m==="spot"?`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="${c}" stroke-width="1.5"/>`:""}<circle cx="${x}" cy="${y}" r="${m==="spot"?3.5:5}" fill="${c}"/>`)}
   case "flasher":{if(modelOf(it)==="strobe")return`<rect x="${x-11}" y="${y-11}" width="22" height="22" rx="2" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-width="2"/><path d="M${x-6} ${y-5}L${x+2} ${y}L${x-2} ${y}L${x+6} ${y+5}" fill="none" stroke="${c}" stroke-width="1.5"/>`;
    const w=v?14:30,h=v?30:14;return`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="2"/>`}
-  case "blinder":{const two=modelOf(it)==="2f";return`<rect x="${x-15}" y="${y-(two?10:15)}" width="30" height="${two?20:30}" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+(two?[[-6,0],[6,0]]:[[-6,-6],[6,-6],[-6,6],[6,6]]).map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="${two?5:4}" fill="${c}" fill-opacity=".7"/>`).join("")}
+  case "blinder":{if(modelOf(it)==="rigel200")return`<rect x="${x-18}" y="${y-8}" width="36" height="16" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[...Array(8)].map((_,k)=>`<rect x="${x-16+k*4}" y="${y-5}" width="3" height="10" fill="${c}" fill-opacity="${k%2?.45:.85}"/>`).join("");
+   const two=modelOf(it)==="2f";return`<rect x="${x-15}" y="${y-(two?10:15)}" width="30" height="${two?20:30}" rx="3" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+(two?[[-6,0],[6,0]]:[[-6,-6],[6,-6],[-6,6],[6,6]]).map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="${two?5:4}" fill="${c}" fill-opacity=".7"/>`).join("")}
   case "blinder2":{if(modelOf(it)==="8f")return`<rect x="${x-20}" y="${y-11}" width="40" height="22" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/>`+[-12,-4,4,12].flatMap(a=>[-5,5].map(b=>`<circle cx="${x+a}" cy="${y+b}" r="3" fill="${c}" fill-opacity=".7"/>`)).join("");
    return`<rect x="${x-17}" y="${y-17}" width="34" height="34" rx="2" fill="${C.fill}" stroke="${c}" stroke-width="2"/><path d="M${x-5.7} ${y-17}V${y+17}M${x+5.7} ${y-17}V${y+17}M${x-17} ${y-5.7}H${x+17}M${x-17} ${y+5.7}H${x+17}" stroke="${c}" stroke-opacity=".6"/>`}
   case "laser":{const L=(it.len||88)/2,col=it.s!=="ok"?c:C.laser;return`<line x1="${v?x:x-L}" y1="${v?y-L:y}" x2="${v?x:x+L}" y2="${v?y+L:y}" stroke="${col}" stroke-width="6" stroke-linecap="round"/>`}
@@ -551,12 +573,12 @@ function tplMarco(){const it=[],a=(o)=>it.push(clean(o));
  a({t:"zona",x:440,y:510,w:220,h:70,label:"CABINA DJ"});a({t:"texto",x:440,y:260,label:"PISTA",size:36});
  return{w:880,h:560,items:it}}
 function fromSuc(S){const p=S.plot,[vx,vy,vw,vh]=p.vb||[40,10,820,1050],it=[],a=o=>it.push(clean({...o,x:o.x-vx,y:o.y-vy}));
- (p.beam||[]).forEach(([x,y,s])=>a({t:"beam",x,y,s}));
+ (p.beam||[]).forEach(([x,y,s,m])=>a({t:"beam",x,y,s,m}));
  (p.flasher||[]).forEach(([x,y,s])=>a({t:"flasher",x,y,s,rot:p.vflash&&(x<p.vflash[0]||x>p.vflash[1])?90:0}));
- (p.blinder||[]).forEach(([x,y,s])=>a({t:"blinder",x,y,s}));
+ (p.blinder||[]).forEach(([x,y,s,m])=>a({t:"blinder",x,y,s,m}));
  (p.blinder2||[]).forEach(([x,y,s])=>a({t:"blinder2",x,y,s}));
  (p.laser||[]).forEach(([x1,y1,x2,y2])=>a({t:"laser",x:(x1+x2)/2,y:(y1+y2)/2,rot:x1===x2?90:0,len:Math.hypot(x2-x1,y2-y1)}));
- (p.lzbar||[]).forEach(([x,y])=>a({t:"lztri",x,y}));
+ (p.lzbar||[]).forEach(([x,y])=>a({t:"lztri",x,y,m:p.lzModel}));
  (p.zonas||[]).forEach(([x,y,w,h,l])=>a({t:"zona",x:x+w/2,y:y+h/2,w,h,label:l}));
  (p.textos||[]).forEach(([x,y,t,big])=>a({t:"texto",x,y:y-(big?14:5),label:t,size:big?44:16}));
  return{w:vw,h:vh,items:it}}
@@ -782,6 +804,9 @@ function renderSucPlot(){
  const el=$("#suc-plot");if(!el)return;const S_=SUCURSALES.find(s=>s.id===suc);if(!S_)return;
  const imp=SUCPLOTS&&SUCPLOTS[S_.id],cur=currentSucPlot(S_);
  let h=imp?plotDataHTML(imp,S_):S_.plot?plotHTML(S_):`<section class="rules"><h2>Plot de luces</h2><p class="lead" style="margin-top:8px">Esta sucursal todavía no tiene plot. Impórtalo aquí abajo.</p></section>`;
+ const eq=cur?countRows(cur):[];
+ if(eq.length)h+=`<section class="rules"><h2>Equipo de la sucursal</h2><div class="eq">${eq.map(r=>{const c=CATALOGO[r.m];
+  return`<div class="eqi"><b>${r.tot} × ${esc(r.label)}</b>${c?`<span>${esc(c.tipo)}</span><span class="hint">${esc(c.spec)}</span><a href="${c.url}" target="_blank" rel="noopener">Ficha oficial ↗</a>`:`<span class="hint">${MODELOS[r.t].length>1&&MODELOS[r.t][0][0]===r.m?"Modelo por identificar":"Modelo genérico"}</span>`}</div>`}).join("")}</div></section>`;
  const simOpts=[...S_.escenas.map((e,i)=>["s:"+i,e.nombre+" · "+e.momento,e]),...GENERALES.map((e,i)=>["g:"+i,e.nombre+" · general",e]),...MOVS.map(m=>["m:"+m.id,"Movimiento: "+m.nombre,{mov:m.id,beats:m.beats,colores:["Ámbar","Blanco"],efecto:"fijo"}])];
  if(!simOpts.some(x=>x[0]===SIMSEL))SIMSEL=simOpts[0][0];
  h+=`<section class="sim"><div class="simhead"><h2>Simulador 3D</h2><div class="row2">
