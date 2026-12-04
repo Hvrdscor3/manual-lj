@@ -14,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui
 h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0}
 h1{font-size:clamp(26px,4vw,34px)}h2{font-size:20px}h3{font-size:16px}
 .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:0;z-index:5;background:rgba(14,15,17,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+body>header{position:sticky;top:0;z-index:5;background:#0e0f11;border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
 .brand b{font-family:"Inter Tight";font-size:19px}.brand b span{color:var(--muted);font-weight:600}.brand small{display:block;color:var(--muted);font-size:12px}
 main{padding:28px 0 60px;display:flex;flex-direction:column;gap:20px}
@@ -47,6 +47,15 @@ tr:last-child td{border-bottom:0}
 .det dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}.det dt{color:var(--muted)}.det dd{margin:0}
 .det table td,.det table th{padding:6px 8px}
 .empty{color:var(--muted);font-size:14px;margin:0}
+.chk td,.chk th{text-align:center;padding:8px 6px}.chk td:first-child,.chk th:first-child{text-align:left}
+.chk th small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.ck{display:inline-flex;flex-direction:column;align-items:center;gap:4px}
+.ck button.box{width:30px;height:30px;border-radius:7px;border:1px solid var(--edge);background:var(--panel2);color:#5fd38a;font-size:17px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.ck button.box[aria-pressed=true]{background:rgba(46,158,79,.18);border-color:#2e9e4f}
+.ck .nl{background:none;border:0;color:var(--muted);font:inherit;font-size:11.5px;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:2px}
+.ck .nlp{font-size:12px;color:var(--muted);border:1px dashed var(--edge);border-radius:7px;padding:5px 8px;background:none;cursor:pointer;white-space:nowrap}
+.wk{display:flex;align-items:center;gap:8px}.wk b{font-family:"Inter Tight";font-size:16px;min-width:0}
+.prog{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden}.prog i{display:block;height:100%;background:#2e9e4f}
 @media (max-width:640px){.req{grid-template-columns:1fr}.req .acts{justify-content:flex-start}}
 </style>
 </head>
@@ -62,7 +71,13 @@ const EST={ok:"Funciona",int:"Intermitente",rep:"En reparación",sb:"Stand by",b
 const $=s=>document.querySelector(s),main=$("#main");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fecha=t=>new Date(t).toLocaleString("es-MX",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
-let S=null,REGS=[],SOLS=[],OPEN={},MSG="",BUSY=false;
+let S=null,REGS=[],SOLS=[],OPEN={},MSG="",BUSY=false,WK=0,CHK={};
+const DIAS=[["jue","Jueves",3],["vie","Viernes",4],["sab","Sábado",5],["dom","Domingo",6]];
+function semana(off){const d=new Date();d.setHours(12,0,0,0);const dow=(d.getDay()+6)%7;const lun=new Date(d);lun.setDate(d.getDate()-dow+off*7);
+ const t=new Date(lun);t.setDate(lun.getDate()+3);const y=t.getFullYear(),j=new Date(y,0,4),jl=new Date(j);jl.setDate(j.getDate()-((j.getDay()+6)%7));
+ const n=Math.round((lun-jl)/6048e5)+1;return{id:y+"-W"+String(n).padStart(2,"0"),n,lun}}
+const dd=(lun,k)=>{const x=new Date(lun);x.setDate(lun.getDate()+k);return x};
+async function loadChk(){const w=semana(WK);const rows=await api("checklist?select=sucursal,dia,estado&semana=eq."+w.id);CHK={};(rows||[]).forEach(r=>CHK[r.sucursal+"|"+r.dia]=r.estado)}
 try{S=JSON.parse(localStorage.getItem("lj-admin")||"null")}catch(e){}
 
 async function auth(grant,body){const r=await fetch(SB.url+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -78,7 +93,7 @@ function renderLogin(err){$("#who").innerHTML="";main.innerHTML=`<section class=
  $("#ls").onchange=e=>{$("#lp").type=e.target.checked?"text":"password"};$("#lf").onsubmit=async e=>{e.preventDefault();$("#lb").disabled=true;try{await auth("password",{email:$("#le").value.trim().toLowerCase(),password:$("#lp").value});await load()}catch(x){renderLogin("Correo o contraseña incorrectos.")}}}
 
 async function load(){try{const a=await api("admins?select=user_id");if(!a||!a.length){logout();renderLogin("Esta cuenta no es administradora.");return}
- [REGS,SOLS]=await Promise.all([api("registros?select=*"),api("solicitudes?select=*&order=created_at.desc&limit=100")]);MSG="";render()}
+ [REGS,SOLS]=await Promise.all([api("registros?select=*"),api("solicitudes?select=*&order=created_at.desc&limit=100"),loadChk()]);MSG="";render()}
  catch(e){if(e.code!==401){MSG="No se pudo cargar. Revisa tu conexión.";render()}}}
 
 const reg=(s,sec)=>REGS.find(r=>r.sucursal===s&&r.seccion===sec);
@@ -92,6 +107,15 @@ function detail(r){if(!r)return"";const d=r.datos||{};
 function cell(s,sec){const r=reg(s,sec),k=s+"|"+sec;
  return`<div class="cell">${pill(s,sec)}${r?`<span class="small muted">${fecha(r.updated_at)}${r.autor?" · "+esc(r.autor):""}</span><div class="row"><button class="btn" data-ver="${k}">${OPEN[k]?"Ocultar":"Ver"}</button>${r.bloqueado?`<button class="btn" data-unlock="${k}">Activar edición</button>`:`<button class="btn" data-lock="${k}">Bloquear</button>`}</div>`:""}</div>`}
 
+function chkHTML(){const w=semana(WK),f=x=>x.toLocaleDateString("es-MX",{day:"numeric",month:"short"});
+ let tot=0,env=0;Object.keys(SUC).forEach(s=>DIAS.forEach(([d])=>{const e=CHK[s+"|"+d];if(e!=="no_labora"){tot++;if(e==="enviado")env++}}));
+ return`<section class="card"><header><h2>Checklist semanal</h2><div class="wk"><button class="btn" data-wk="-1" aria-label="Semana anterior">‹</button><b>Semana ${w.n}</b><button class="btn" data-wk="1" aria-label="Semana siguiente">›</button>${WK?`<button class="btn" data-wk="0">Hoy</button>`:""}</div></header>
+ <p class="small muted" style="margin:0">Del jueves ${f(dd(w.lun,3))} al domingo ${f(dd(w.lun,6))} · ${env} de ${tot} enviados</p><div class="prog"><i style="width:${tot?Math.round(env/tot*100):0}%"></i></div>
+ <div class="tblw"><table class="chk"><thead><tr><th>Sucursal</th>${DIAS.map(([d,l,k])=>`<th>${l}<small>${f(dd(w.lun,k))}</small></th>`).join("")}</tr></thead><tbody>
+ ${Object.entries(SUC).map(([s,n])=>`<tr><td><b>${n}</b></td>${DIAS.map(([d,l])=>{const e=CHK[s+"|"+d],k=s+"|"+d;
+  return`<td><div class="ck">${e==="no_labora"?`<button class="nlp" data-ck="${k}" data-v="" title="Quitar No labora">No labora</button>`
+   :`<button class="box" data-ck="${k}" data-v="${e==="enviado"?"":"enviado"}" aria-pressed="${e==="enviado"}" aria-label="${n} ${l}: ${e==="enviado"?"enviado":"pendiente"}">${e==="enviado"?"✓":""}</button><button class="nl" data-ck="${k}" data-v="no_labora">No labora</button>`}</div></td>`}).join("")}</tr>`).join("")}
+ </tbody></table></div></section>`}
 function render(){if(!S){renderLogin();return}
  $("#who").innerHTML=`<button class="btn" id="lo">Salir</button>`;$("#lo").onclick=logout;
  const P=SOLS.filter(x=>x.estado==="pendiente"),H=SOLS.filter(x=>x.estado!=="pendiente").slice(0,15);
@@ -101,12 +125,19 @@ function render(){if(!S){renderLogin();return}
  <section class="card"><header><h2>Solicitudes pendientes ${P.length?`<span class="pill p-pend" style="margin-left:6px"><i></i>${P.length}</span>`:""}</h2><button class="btn" id="rf">Actualizar</button></header>
  ${P.length?P.map(x=>`<div class="req"><div><b>${esc(SUC[x.sucursal]||x.sucursal)}</b> <span class="muted">· ${SEC[x.seccion]}</span><p class="small muted">${fecha(x.created_at)}${x.nombre?" · "+esc(x.nombre):""}</p><p class="quote">${esc(x.mensaje||"Sin mensaje")}</p></div>
   <div class="acts"><button class="btn pri" data-ok="${x.id}">Activar edición</button><button class="btn danger" data-no="${x.id}">Rechazar</button></div></div>`).join(""):`<p class="empty">No hay solicitudes pendientes.</p>`}</section>
+ ${chkHTML()}
  <section class="card"><header><h2>Sucursales</h2><span class="small muted">${REGS.length} secciones guardadas</span></header>
  <div class="tblw"><table><thead><tr><th>Sucursal</th><th>${SEC.sistema}</th><th>${SEC.inventario}</th></tr></thead><tbody>
  ${Object.entries(SUC).map(([id,n])=>`<tr><td><b>${n}</b></td><td>${cell(id,"sistema")}</td><td>${cell(id,"inventario")}</td></tr>${["sistema","inventario"].filter(sec=>OPEN[id+"|"+sec]).map(sec=>`<tr><td></td><td colspan="2"><p class="small muted" style="margin:0 0 6px">${n} · ${SEC[sec]}</p>${detail(reg(id,sec))}</td></tr>`).join("")}`).join("")}
  </tbody></table></div></section>
  <section class="card"><header><h2>Historial</h2></header>${H.length?H.map(x=>`<p class="small" style="margin:0"><span class="pill ${x.estado==="aprobada"?"p-open":"p-none"}"><i></i>${x.estado==="aprobada"?"Aprobada":"Rechazada"}</span> <b>${esc(SUC[x.sucursal]||x.sucursal)}</b> · ${SEC[x.seccion]} · <span class="muted">${fecha(x.resuelta_at||x.created_at)} · ${esc((x.mensaje||"").slice(0,90))}</span></p>`).join(""):`<p class="empty">Todavía no hay solicitudes resueltas.</p>`}</section>`;
  $("#rf").onclick=load;
+ main.querySelectorAll("[data-wk]").forEach(b=>b.onclick=async()=>{const v=+b.dataset.wk;WK=v===0?0:WK+v;try{await loadChk()}catch(e){MSG="No se pudo cargar la semana."}render()});
+ main.querySelectorAll("[data-ck]").forEach(b=>b.onclick=async()=>{const[s,d]=b.dataset.ck.split("|"),v=b.dataset.v,w=semana(WK).id,prev=CHK[s+"|"+d];
+  if(v)CHK[s+"|"+d]=v;else delete CHK[s+"|"+d];render();
+  try{if(v)await api("checklist?on_conflict=semana,sucursal,dia",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({semana:w,sucursal:s,dia:d,estado:v})});
+   else await api(`checklist?semana=eq.${w}&sucursal=eq.${s}&dia=eq.${d}`,{method:"DELETE",headers:{Prefer:"return=minimal"}})}
+  catch(e){if(prev)CHK[s+"|"+d]=prev;else delete CHK[s+"|"+d];MSG="No se pudo guardar el checklist. Intenta de nuevo.";render()}});
  main.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{OPEN[b.dataset.ver]=!OPEN[b.dataset.ver];render()});
  const act=async(b,fn)=>{if(BUSY)return;BUSY=true;b.disabled=true;try{await fn();await load()}catch(e){MSG="No se pudo completar. Intenta de nuevo.";render()}BUSY=false};
  const setLock=(k,v)=>{const[s,sec]=k.split("|");return api(`registros?sucursal=eq.${s}&seccion=eq.${sec}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({bloqueado:v})})};

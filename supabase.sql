@@ -65,3 +65,15 @@ create trigger registros_fecha before insert or update on registros for each row
 
 -- Para dar acceso de admin (después de crear el usuario en Authentication > Users):
 -- insert into admins select id from auth.users where email = 'CORREO';
+
+-- Checklist semanal (solo admin)
+create table if not exists checklist (
+  semana text not null check (semana ~ '^\d{4}-W\d{2}$'),
+  sucursal text not null check (sucursal in ('roma','pedregal','pdc','aguascalientes','queretaro','puebla','satelite','animas','xalapa','lagos','metepec')),
+  dia text not null check (dia in ('jue','vie','sab','dom')),
+  estado text not null check (estado in ('enviado','no_labora')),
+  updated_at timestamptz not null default now(),
+  primary key (semana, sucursal, dia)
+);
+alter table checklist enable row level security;
+create policy "admin checklist" on checklist for all to authenticated using ((select es_admin())) with check ((select es_admin()));
