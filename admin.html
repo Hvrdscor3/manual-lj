@@ -73,9 +73,9 @@ async function api(path,opt={}){const t=await token();const r=await fetch(SB.url
 function logout(){S=null;localStorage.removeItem("lj-admin");render()}
 
 function renderLogin(err){$("#who").innerHTML="";main.innerHTML=`<section class="card login"><h1>Administración</h1><p class="muted" style="margin:0">Entra con tu cuenta de administrador.</p>
- <form id="lf" style="display:flex;flex-direction:column;gap:12px"><label>Correo<input id="le" type="email" autocomplete="username" required></label><label>Contraseña<input id="lp" type="password" autocomplete="current-password" required></label>
+ <form id="lf" style="display:flex;flex-direction:column;gap:12px"><label>Correo<input id="le" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input id="lp" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label style="flex-direction:row;align-items:center;gap:8px"><input id="ls" type="checkbox" style="width:auto"> Mostrar contraseña</label>
  <button class="btn pri" type="submit" id="lb">Entrar</button><p class="msg" role="status">${esc(err||"")}</p></form></section>`;
- $("#lf").onsubmit=async e=>{e.preventDefault();$("#lb").disabled=true;try{await auth("password",{email:$("#le").value.trim(),password:$("#lp").value});await load()}catch(x){renderLogin("Correo o contraseña incorrectos.")}}}
+ $("#ls").onchange=e=>{$("#lp").type=e.target.checked?"text":"password"};$("#lf").onsubmit=async e=>{e.preventDefault();$("#lb").disabled=true;try{await auth("password",{email:$("#le").value.trim().toLowerCase(),password:$("#lp").value});await load()}catch(x){renderLogin("Correo o contraseña incorrectos.")}}}
 
 async function load(){try{const a=await api("admins?select=user_id");if(!a||!a.length){logout();renderLogin("Esta cuenta no es administradora.");return}
  [REGS,SOLS]=await Promise.all([api("registros?select=*"),api("solicitudes?select=*&order=created_at.desc&limit=100")]);MSG="";render()}
