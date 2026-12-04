@@ -25,7 +25,7 @@ create table if not exists solicitudes (
 create table if not exists admins (user_id uuid primary key references auth.users on delete cascade);
 
 create or replace function es_admin() returns boolean language sql stable security definer set search_path = public as
-$ select exists (select 1 from admins where user_id = auth.uid()) $;
+$$ select exists (select 1 from admins where user_id = auth.uid()) $$;
 revoke execute on function es_admin() from public, anon;
 grant execute on function es_admin() to authenticated;
 
