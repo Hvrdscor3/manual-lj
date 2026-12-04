@@ -1203,7 +1203,7 @@ function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucP
  ${invHTML(S_)}
  <section class="step"><header><div><h2>Tu plot</h2><p>${cur?`${esc(cur.nombre||"Plot")} · ${tot} equipos`:"Dibuja dónde está cada luz, o sube el archivo si ya lo tienes."}</p></div></header>
   ${S_?`<div class="hplot">${cur?`<svg viewBox="0 0 ${cur.w} ${cur.h}" role="img" aria-label="Plot de ${esc(S_.nombre)}">${plotInner(cur,"dark",false)}</svg>`:""}
-   <div style="display:flex;flex-direction:column;gap:12px;min-width:0">${cur?countTable(rows):""}
+   <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
     <div class="row2"><button class="btn${cur?"":" pri"}" type="button" id="h-edit">${cur?"Abrir en el editor":"Crear plot"}</button>${DB?`<button class="btn" type="button" id="h-filebtn">Importar archivo…</button><input id="h-file" type="file" accept=".json,application/json" hidden>`:""}</div>
     ${DB&&opts?`<div class="row2"><select id="h-saved" aria-label="Plot guardado" style="max-width:260px">${opts}</select><button class="btn" type="button" id="h-use">Usar este plot</button></div>`:""}
     <div class="msg" role="status" id="h-msg">${esc(homeMsg)}</div></div></div>`:lock("Primero elige tu sucursal.")}</section>
