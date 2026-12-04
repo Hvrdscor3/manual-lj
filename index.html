@@ -120,7 +120,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .invsum{display:flex;flex-wrap:wrap;gap:8px}
 .invsum span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px}
 .invsum i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
-.invt{table-layout:fixed;width:100%;min-width:620px}
+.invt{table-layout:fixed;width:100%;min-width:560px}
 .invt th:nth-child(1){width:42%}.invt th:nth-child(2){width:66px}.invt th:nth-child(3){width:140px}.invt th:nth-child(5){width:36px}
 .invt input,.invt select{height:36px}
 .invt input[type=number]{-moz-appearance:textfield;appearance:textfield}.invt input::-webkit-inner-spin-button,.invt input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -239,6 +239,11 @@ main>*,.inv>*{min-width:0}
 .inv .msg:empty,#eq-msg:empty,#h-msg:empty{display:none}
 .inv .row2 .f{flex:1 1 200px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
 #inv-autor{height:36px;width:100%}
+.pick{min-height:calc(100vh - 140px);display:grid;place-items:center;padding:24px 0}
+.pickc{width:min(640px,100%);display:flex;flex-direction:column;gap:14px}
+.pickc h1{margin:0}.pickc .lead{margin:0 0 8px}.pickc .kick{margin:0;font-size:13px;color:var(--muted)}
+.pickc .pbtn{padding:20px 18px}.pickc #pick-back{align-self:flex-start}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .sgrp{display:flex;flex-direction:column;gap:12px}.sgrp>h3{margin:6px 0 0;font-size:16px}
 @media (max-width:760px){.hplot{grid-template-columns:1fr}.step{padding:16px}}
 </style>
@@ -254,7 +259,7 @@ main>*,.inv>*{min-width:0}
       <button class="tab dev" role="tab" id="t-mov" data-v="mov" aria-selected="false">Movimientos básicos</button>
       <button class="tab dev" role="tab" id="t-gen" data-v="gen" aria-selected="false">Escenas generales</button>
       <button class="tab dev" role="tab" id="t-suc" data-v="suc" aria-selected="false">Escenas de mi sucursal</button>
-      <button class="tab" role="tab" id="t-plot" data-v="plot" aria-selected="false">Crear plot</button>
+      <button class="tab dev" role="tab" id="t-plot" data-v="plot" aria-selected="false">Crear plot</button>
     </nav>
   </div>
 </header>
@@ -566,7 +571,7 @@ requestAnimationFrame(loop);
 /* ===== VISTAS ===== */
 const $=s=>document.querySelector(s),main=$("#main");
 let DEV=false;try{const q=new URLSearchParams(location.search).get("dev");if(q!==null)localStorage.setItem("lj-dev",q==="0"?"":"1");DEV=!!localStorage.getItem("lj-dev")}catch(e){}
-const PUBLIC_VIEWS=["home","plot"];
+const PUBLIC_VIEWS=["home","pick"];
 let view="home",suc=null;
 try{suc=localStorage.getItem("lj-suc")}catch(e){}
 const fromHash=location.hash.slice(1);if(SUCURSALES.some(s=>s.id===fromHash)){suc=fromHash}
@@ -617,7 +622,9 @@ function render(){
  $("#suc-chip").innerHTML=S_?`<span>Sucursal</span> ${esc(S_.nombre)}`:"Elige tu sucursal";
  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===view));
  $("#t-suc").textContent=S_?`Escenas · ${S_.nombre}`:"Escenas de mi sucursal";
- $("#playbar").hidden=view==="plot"||view==="inv"||view==="home";
+ $("#playbar").hidden=view==="plot"||view==="inv"||view==="home"||view==="pick";
+ $(".tabs").hidden=!DEV;$("#suc-chip").hidden=!suc||view==="pick";
+ if(view==="pick"){renderPick();return}
  if(view==="home"){renderHome();return}
  if(view==="plot"){main.innerHTML=editorHTML();initEditor();return}
  if(view==="inv"){renderInv();return}
@@ -651,7 +658,7 @@ ${S_.avisos?`<section class="rules"><h2>Antes de programar</h2><ol>${S_.avisos.m
 }
 function setSuc(id,go){suc=id||null;try{id?localStorage.setItem("lj-suc",id):localStorage.removeItem("lj-suc")}catch(e){}
  try{if(id&&location.hash!=="#"+id)history.replaceState(null,"","#"+id)}catch(e){}render();if(go&&view!=="home")window.scrollTo(0,0)}
-$("#suc-chip").onclick=()=>openSucDlg();
+$("#suc-chip").onclick=()=>{view="pick";render();window.scrollTo(0,0)};
 {let n=0,t=0;$(".brand").onclick=()=>{clearTimeout(t);t=setTimeout(()=>n=0,1500);if(++n<5)return;n=0;DEV=!DEV;try{localStorage.setItem("lj-dev",DEV?"1":"")}catch(e){}render()}}
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{view=t.dataset.v;render()});
 window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(SUCURSALES.some(s=>s.id===id)&&id!==suc)setSuc(id,true)});
@@ -1200,18 +1207,23 @@ function closeSucDlg(){$("#suc-dlg").hidden=true}
 $("#suc-dlg-x").onclick=closeSucDlg;
 $("#suc-dlg").addEventListener("click",e=>{if(e.target.id==="suc-dlg"&&suc)closeSucDlg()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&suc&&!$("#suc-dlg").hidden)closeSucDlg()});
+function renderPick(){$("#playbar").hidden=true;
+ main.innerHTML=`<section class="pick"><div class="pickc"><h1>Elige tu sucursal</h1><p class="lead">Solo la primera vez. El portal la recordará en este dispositivo.</p>
+ <div class="pgrid">${SUCURSALES.map(s=>`<button class="pbtn" type="button" data-psuc="${s.id}" aria-pressed="${s.id===suc}"><b>${esc(s.nombre)}</b></button>`).join("")}</div>
+ ${suc?`<button class="btn" type="button" id="pick-back">Cancelar</button>`:""}</div></section>`;
+ main.querySelectorAll("[data-psuc]").forEach(b=>b.onclick=()=>{homeMsg="";eqMsg="";invMsg="";invAsk=false;view="home";setSuc(b.dataset.psuc,false);window.scrollTo(0,0)});
+ const bk=$("#pick-back");if(bk)bk.onclick=()=>{view="home";render()}}
 function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucPlot(S_):null;if(S_){eqLoad(S_);invLoad(S_)}
- if(!S_){main.innerHTML=`<div class="home"><section class="hero"><h1>Bienvenido</h1></section><section class="step"><div class="actions"><p class="lead" style="margin:0">Para empezar, elige tu sucursal.</p><button class="btn pri" type="button" id="h-pick">Elegir sucursal</button></div></section></div>`;
-  $("#h-pick").onclick=openSucDlg;openSucDlg();return}
+ if(!S_){renderPick();return}
  const opts=S_?[...(SAVED||[])].sort((a,b)=>(b.sucursal===S_.id)-(a.sucursal===S_.id)).map(d=>`<option value="${esc(d.id)}">${esc(d.nombre||"Plot sin nombre")}${d.sucursal===S_.id?" · esta sucursal":""}</option>`).join(""):"";
  const rows=cur?countRows(cur):[],tot=rows.reduce((a,r)=>a+r.tot,0);
  const lock=t=>S_?"":`<p class="hint" style="margin:0">${t}</p>`;
  let h=`<div class="home"><section class="hero"><h1>Bienvenido</h1></section>
- ${invHTML(S_)}
- <section class="step"><header><div><h2>Sistema de control</h2><p>La computadora, el software y el hardware con los que controlas las luces. Las luces van en el inventario.</p></div></header>
+ <section class="step"><header><div><h2>Sistema de control</h2><p>La computadora, el software y el hardware con los que controlas las luces. Las luces van en la siguiente sección.</p></div></header>
   ${S_?eqFormHTML()+`<div class="row2"><label class="ctl" style="flex:1;min-width:180px">Lo llenó <input id="eq-autor" value="${esc(EQ.autor)}" placeholder="Tu nombre"></label><button class="btn pri" type="button" id="eq-save">Guardar sistema</button></div>
    <div class="msg" role="status" id="eq-msg">${esc(eqMsg||(EQ.updatedAt?"Guardado el "+invDate(EQ.updatedAt)+(EQ.autor?" por "+EQ.autor:"")+".":""))}</div>`:lock("Primero elige tu sucursal.")}</section>
- <section class="step"><header><div><h2>Tus escenas</h2><p>Básicas, sugeridas para tu plot y experimentos.</p></div></header>
+ ${invHTML(S_)}
+ ${DEV?`<section class="step"><header><div><h2>Tus escenas</h2><p>Básicas, sugeridas para tu plot y experimentos.</p></div></header>
   ${!DEV?`<p class="hint" style="margin:0">Las escenas se activan cuando revisemos tu plot y tu equipo.</p>`:S_?`<div class="sgrp"><h3>Básicas</h3><div class="grid">${GENERALES.map(e=>sceneCard(e,S_.cabezas)).join("")}</div>
    <h3>Sugeridas para ${esc(S_.nombre)}</h3><div class="grid">${S_.escenas.map(e=>sceneCard(e,S_.cabezas)).join("")}</div>
    <h3>Experimentos</h3><div class="grid">${EXPERIMENTOS.map(e=>sceneCard(e,S_.cabezas)).join("")}</div></div>`:lock("Primero elige tu sucursal.")}</section>
@@ -1220,13 +1232,13 @@ function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucP
    <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
     <div class="row2"><button class="btn${cur?"":" pri"}" type="button" id="h-edit">${cur?"Abrir en el editor":"Crear plot"}</button>${DB?`<button class="btn" type="button" id="h-filebtn">Importar archivo…</button><input id="h-file" type="file" accept=".json,application/json" hidden>`:""}</div>
     ${DB&&opts?`<div class="row2"><select id="h-saved" aria-label="Plot guardado" style="max-width:260px">${opts}</select><button class="btn" type="button" id="h-use">Usar este plot</button></div>`:""}
-    <div class="msg" role="status" id="h-msg">${esc(homeMsg)}</div></div></div>`:lock("Primero elige tu sucursal.")}</section></div>`;
+    <div class="msg" role="status" id="h-msg">${esc(homeMsg)}</div></div></div>`:lock("Primero elige tu sucursal.")}</section>`:""}</div>`;
  main.innerHTML=h;
  main.querySelectorAll("canvas[data-o]").forEach(c=>addViz(c,JSON.parse(c.dataset.o)));
  bindInv(S_);
  const q=id=>main.querySelector("#"+id),say=t=>{homeMsg=t;const m=q("h-msg");if(m)m.textContent=t};
  const write=async d=>{try{await applyPlotToSuc(S_.id,d);homeMsg="Plot cargado en "+S_.nombre+".";renderHome()}catch(e){say(e&&e.code==="invalid_argument"?"No se pudo cargar: tu acceso es de solo lectura o el plot es demasiado grande.":"No se pudo cargar. Intenta de nuevo.")}};
- q("h-edit").onclick=()=>{if(cur){const keep=ED?{tool:ED.tool,sym:ED.sym,filaT:ED.filaT,filaN:ED.filaN}:{};ED={...newED(),...keep,...cur,id:null,items:cur.items.map(clean).filter(Boolean)};saveDraft()}view="plot";render();window.scrollTo(0,0)};
+ if(q("h-edit"))q("h-edit").onclick=()=>{if(cur){const keep=ED?{tool:ED.tool,sym:ED.sym,filaT:ED.filaT,filaN:ED.filaN}:{};ED={...newED(),...keep,...cur,id:null,items:cur.items.map(clean).filter(Boolean)};saveDraft()}view="plot";render();window.scrollTo(0,0)};
  if(q("h-filebtn"))q("h-filebtn").onclick=()=>q("h-file").click();
  if(q("h-file"))q("h-file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await write(parsePlotFile(await f.text()))}catch(err){say(typeof err==="string"?err:"No se pudo leer el archivo.")}};
  if(q("h-use"))q("h-use").onclick=()=>{const d=(SAVED||[]).find(x=>x.id===q("h-saved").value);if(d)write(sanitizePlot(d))};
@@ -1253,7 +1265,7 @@ function invTotals(){const t={};Object.keys(IST).forEach(k=>t[k]=0);let all=0;IN
 function invSumHTML(){const {t,all}=invTotals();return`<span><b>${all}</b> equipos</span>${Object.entries(IST).filter(([k])=>t[k]).map(([k,[l,c]])=>`<span><i style="background:${c}"></i>${t[k]} ${l.toLowerCase()}</span>`).join("")}`}
 const invDate=ts=>new Date(ts).toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"});
 function invHTML(S_){const names=[...new Set(Object.values(MODELOS).flat().map(x=>x[1]))];
- return`<section class="step inv"><header><div><h2>Inventario · ${esc(S_.nombre)}</h2><p>Todo el equipo de la sucursal, cuántos hay y en qué estado están. ${INV.saved?"Última actualización: "+invDate(INV.updatedAt)+(INV.autor?" por "+esc(INV.autor):"")+".":"Todavía no se ha guardado: la lista sale del plot de la sucursal. Revísala, completa lo que falte y guarda."}</p></div></header>
+ return`<section class="step inv"><header><div><h2>Equipo de luminarias · ${esc(S_.nombre)}</h2><p>Todo el equipo de la sucursal, cuántos hay y en qué estado están. ${INV.saved?"Última actualización: "+invDate(INV.updatedAt)+(INV.autor?" por "+esc(INV.autor):"")+".":"Todavía no se ha guardado. Revisa la lista, completa lo que falte y guarda."}</p></div></header>
  <div class="invsum" id="inv-sum">${invSumHTML()}</div>
  <div class="tblw"><table class="invt"><thead><tr><th>Equipo</th><th>Cant.</th><th>Estado</th><th>Notas</th><th><span class="sr">Quitar</span></th></tr></thead><tbody>
  ${INV.items.map((i,n)=>`<tr><td><input list="inv-dl" data-i="${n}" data-k="eq" value="${esc(i.eq)}" aria-label="Equipo" placeholder="Nombre del equipo"></td>
@@ -1266,7 +1278,7 @@ function invHTML(S_){const names=[...new Set(Object.values(MODELOS).flat().map(x
  <div class="row2"><button class="btn" type="button" id="inv-add">＋ Agregar equipo</button></div>
  <div class="row2" style="align-items:flex-end"><label class="f" style="min-width:220px">Actualizado por<input id="inv-autor" type="text" maxlength="40" value="${esc(INV.autor)}" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--fg);font:inherit"></label>
   <button class="btn pri" type="button" id="inv-save">Guardar inventario</button><button class="btn" type="button" id="inv-pdf">Exportar PDF</button>
-  <button class="btn" type="button" id="inv-reset">${invAsk?"¿Seguro? Se reemplaza la lista":"Volver a cargar del plot"}</button></div>
+  <button class="btn" type="button" disabled title="Próximamente">Enviar a plot · Próximamente</button>${DEV?`<button class="btn" type="button" id="inv-reset">${invAsk?"¿Seguro? Se reemplaza la lista":"Volver a cargar del plot"}</button>`:""}</div>
  <p class="msg" id="inv-msg" role="status">${esc(invMsg)}</p>
  <p class="hint" style="margin:0">${LOCAL_MODE?"En esta página el inventario se guarda solo en este dispositivo. Para compartirlo, exporta el PDF.":"El inventario se guarda para todos los que abren este manual."}</p>
 </section>`}
@@ -1278,7 +1290,7 @@ function bindInv(S_){
  main.querySelectorAll("[data-invdel]").forEach(b=>b.onclick=()=>{INV.items.splice(+b.dataset.invdel,1);INV.dirty=true;invMsg="";renderInv()});
  $("#inv-add").onclick=()=>{INV.items.push(invClean({cant:1}));INV.dirty=true;invMsg="";renderInv();const l=main.querySelectorAll('.invt [data-k="eq"]');l.length&&l[l.length-1].focus()};
  $("#inv-autor").oninput=e=>{INV.autor=e.target.value;INV.dirty=true};
- $("#inv-reset").onclick=()=>{if(!invAsk){invAsk=true;renderInv();return}invAsk=false;INV.items=invSeed(S_);INV.dirty=true;invMsg="Lista cargada del plot. Guarda para conservarla.";renderInv()};
+ if($("#inv-reset"))$("#inv-reset").onclick=()=>{if(!invAsk){invAsk=true;renderInv();return}invAsk=false;INV.items=invSeed(S_);INV.dirty=true;invMsg="Lista cargada del plot. Guarda para conservarla.";renderInv()};
  $("#inv-save").onclick=saveInv;$("#inv-pdf").onclick=()=>exportInvPDF(S_);
 }
 function refreshInv(){refreshHome()}
@@ -1345,7 +1357,7 @@ const useCap=n=>LOCAL_MODE?Promise.resolve(LOCAL[n]||null):window.claude.use(n);
 registerModels(libRead());
 if(!reduce)B=.6;else B=1.3;
 render();
-if(view==="home"&&suc)openSucDlg();
+
 </script>
 
 </body></html>
