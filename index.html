@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
-<title>Manual de Movimientos LJ</title>
+<title>Light Jockeys · Portal técnico</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <style>
@@ -211,10 +211,7 @@ main>*,.inv>*{min-width:0}
 .hero{padding:6px 0 4px}.hero h1{margin:0 0 6px}
 .step{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:14px}
 .step>header{display:flex;gap:14px;align-items:flex-start;position:static;background:none;border:0;padding:0;backdrop-filter:none}
-.step .n{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--edge);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--muted)}
-.step.done .n{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .step h2{margin:2px 0 2px}.step header p{margin:0;color:var(--muted);font-size:14px}
-.step.off{opacity:.55}
 .pbtn[aria-pressed=true]{border-color:var(--accent);background:var(--hover)}
 .hplot{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
 .hplot svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px;background:#0a0b0d}
@@ -230,14 +227,19 @@ main>*,.inv>*{min-width:0}
 .chip{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap}
 .chip:hover{border-color:var(--edge);background:var(--hover)}
 .chip span{color:var(--muted)}
+dialog.sucdlg{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:24px;width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 48px)}
+dialog.sucdlg::backdrop{background:rgba(5,6,8,.7);backdrop-filter:blur(3px)}
+.sucdlg h2{margin:0 0 4px}.sucdlg .lead{margin:0 0 16px}
+.sucdlg .dx{position:absolute;top:14px;right:14px;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
+.step .actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .sgrp{display:flex;flex-direction:column;gap:12px}.sgrp>h3{margin:6px 0 0;font-size:16px}
-@media (max-width:760px){.hplot{grid-template-columns:1fr}}
+@media (max-width:760px){.hplot{grid-template-columns:1fr}.step{padding:16px}.invt input[data-k=eq]{min-width:170px}.invt input[data-k=notas]{min-width:140px}}
 </style>
 
 <header>
   <div class="wrap">
     <div class="bar">
-      <div class="brand"><b>Light <span>Jockeys</span></b><small>Manual de movimientos</small></div>
+      <div class="brand"><b>Light <span>Jockeys</span></b><small>Portal técnico</small></div>
       <button class="chip" id="suc-chip" type="button">Elige tu sucursal</button>
     </div>
     <nav class="tabs" role="tablist">
@@ -246,7 +248,6 @@ main>*,.inv>*{min-width:0}
       <button class="tab dev" role="tab" id="t-gen" data-v="gen" aria-selected="false">Escenas generales</button>
       <button class="tab dev" role="tab" id="t-suc" data-v="suc" aria-selected="false">Escenas de mi sucursal</button>
       <button class="tab" role="tab" id="t-plot" data-v="plot" aria-selected="false">Crear plot</button>
-      <button class="tab" role="tab" id="t-inv" data-v="inv" aria-selected="false">Inventario</button>
     </nav>
   </div>
 </header>
@@ -260,6 +261,7 @@ main>*,.inv>*{min-width:0}
   <button class="btn" id="play" type="button" aria-pressed="false">Pausa</button>
 </div></div>
 <main class="wrap" id="main"></main>
+<dialog class="sucdlg" id="suc-dlg" aria-labelledby="suc-dlg-t"><button class="dx" type="button" id="suc-dlg-x" aria-label="Cerrar">×</button><h2 id="suc-dlg-t">Elige tu sucursal</h2><p class="lead">Verás el inventario, el plot y el equipo de esa sucursal.</p><div class="pgrid" id="suc-dlg-g"></div></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -557,7 +559,7 @@ requestAnimationFrame(loop);
 /* ===== VISTAS ===== */
 const $=s=>document.querySelector(s),main=$("#main");
 let DEV=false;try{const q=new URLSearchParams(location.search).get("dev");if(q!==null)localStorage.setItem("lj-dev",q==="0"?"":"1");DEV=!!localStorage.getItem("lj-dev")}catch(e){}
-const PUBLIC_VIEWS=["home","plot","inv"];
+const PUBLIC_VIEWS=["home","plot"];
 let view="home",suc=null;
 try{suc=localStorage.getItem("lj-suc")}catch(e){}
 const fromHash=location.hash.slice(1);if(SUCURSALES.some(s=>s.id===fromHash)){suc=fromHash}
@@ -603,7 +605,7 @@ function pickerHTML(title){return`<section class="picker"><div><h2>${title}</h2>
 function render(){
  vizzes.forEach(v=>{io.unobserve(v.c);ro.unobserve(v.c)});vizzes.length=0;
  const S_=SUCURSALES.find(s=>s.id===suc);
- if(!DEV&&!PUBLIC_VIEWS.includes(view))view="home";
+ if(view==="inv"||!DEV&&!PUBLIC_VIEWS.includes(view))view="home";
  document.querySelectorAll(".tab.dev").forEach(t=>t.hidden=!DEV);
  $("#suc-chip").innerHTML=S_?`<span>Sucursal</span> ${esc(S_.nombre)}`:"Elige tu sucursal";
  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===view));
@@ -642,7 +644,7 @@ ${S_.avisos?`<section class="rules"><h2>Antes de programar</h2><ol>${S_.avisos.m
 }
 function setSuc(id,go){suc=id||null;try{id?localStorage.setItem("lj-suc",id):localStorage.removeItem("lj-suc")}catch(e){}
  if(id&&location.hash!=="#"+id)history.replaceState(null,"","#"+id);render();if(go&&view!=="home")window.scrollTo(0,0)}
-$("#suc-chip").onclick=()=>{view="home";render();window.scrollTo(0,0)};
+$("#suc-chip").onclick=()=>openSucDlg();
 {let n=0,t=0;$(".brand").onclick=()=>{clearTimeout(t);t=setTimeout(()=>n=0,1500);if(++n<5)return;n=0;DEV=!DEV;try{localStorage.setItem("lj-dev",DEV?"1":"")}catch(e){}render()}}
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{view=t.dataset.v;render()});
 window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(SUCURSALES.some(s=>s.id===id)&&id!==suc)setSuc(id,true)});
@@ -1010,7 +1012,7 @@ async function exportPDF(){
   y+=4;doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("Equipo",x0,y);y+=7;
   rows.forEach(q=>{doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(30,30,30);doc.text(`${q.label}: ${q.tot}`,x0,y);y+=4.5;
    doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(110,110,110);doc.text(`${q.ok} funcionan · ${q.int} intermitentes · ${q.rep} en reparación`,x0,y);y+=6.5});
-  doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text("Manual de Movimientos LJ",12,204);
+  doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text("Light Jockeys · Portal técnico",12,204);
   const slug=nombre.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"plot";
   await DL.save({filename:`${slug}.pdf`,data:doc.output("blob")});edMsg("PDF listo.");
  }catch(e){edMsg(e&&e.code==="declined"?"Descarga cancelada.":e&&e.code==="rate_limited"?"Ya hay una descarga pendiente. Intenta en un momento.":e&&e.code==="host_unavailable"?"Esta app no puede guardar archivos. Ábrelo en un navegador o computadora.":"No se pudo generar el PDF.")}
@@ -1185,30 +1187,36 @@ function eqFormHTML(){return`<div class="eqf">${EQF.map(f=>{if(f[0]==="h")return
   :t==="list"?`<input data-eq="${k}" list="eql-${k}" value="${v}" placeholder="Escribe o elige"><datalist id="eql-${k}">${o.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`
   :`<input data-eq="${k}" ${t==="num"?'type="number" min="0" max="64" inputmode="numeric"':""} value="${v}" placeholder="${esc(o||"")}">`;
  return`<label class="${t==="area"?"w":""}">${l}${c}</label>`}).join("")}</div>`}
-function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucPlot(S_):null;if(S_)eqLoad(S_);
+function openSucDlg(){const d=$("#suc-dlg"),g=$("#suc-dlg-g");
+ g.innerHTML=SUCURSALES.map(s=>`<button class="pbtn" type="button" data-dsuc="${s.id}" aria-pressed="${s.id===suc}"><b>${esc(s.nombre)}</b><span>${esc(s.venue||s.equipo)}</span></button>`).join("");
+ g.querySelectorAll("[data-dsuc]").forEach(b=>b.onclick=()=>{d.close();homeMsg="";eqMsg="";invMsg="";invAsk=false;setSuc(b.dataset.dsuc,false)});
+ $("#suc-dlg-x").hidden=!suc;if(!d.open)d.showModal()}
+$("#suc-dlg").addEventListener("cancel",e=>{if(!suc)e.preventDefault()});
+$("#suc-dlg-x").onclick=()=>$("#suc-dlg").close();
+function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucPlot(S_):null;if(S_){eqLoad(S_);invLoad(S_)}
+ if(!S_){main.innerHTML=`<div class="home"><section class="hero"><h1>Bienvenido</h1></section><section class="step"><div class="actions"><p class="lead" style="margin:0">Para empezar, elige tu sucursal.</p><button class="btn pri" type="button" id="h-pick">Elegir sucursal</button></div></section></div>`;
+  $("#h-pick").onclick=openSucDlg;openSucDlg();return}
  const opts=S_?[...(SAVED||[])].sort((a,b)=>(b.sucursal===S_.id)-(a.sucursal===S_.id)).map(d=>`<option value="${esc(d.id)}">${esc(d.nombre||"Plot sin nombre")}${d.sucursal===S_.id?" · esta sucursal":""}</option>`).join(""):"";
  const rows=cur?countRows(cur):[],tot=rows.reduce((a,r)=>a+r.tot,0);
  const lock=t=>S_?"":`<p class="hint" style="margin:0">${t}</p>`;
- let h=`<div class="home"><section class="hero"><h1>Bienvenido a Light Jockeys</h1><p class="lead">Elige tu sucursal, carga tu plot y cuéntanos con qué equipo trabajas. Con eso preparamos las escenas para tu lugar.</p></section>
- <section class="step${S_?" done":""}"><header><span class="n">1</span><div><h2>Tu sucursal</h2><p>${S_?"Puedes cambiarla cuando quieras.":"¿Dónde trabajas?"}</p></div></header>
-  <div class="pgrid">${SUCURSALES.map(s=>`<button class="pbtn" type="button" data-suc="${s.id}" aria-pressed="${s.id===suc}"><b>${esc(s.nombre)}</b><span>${esc(s.venue||s.equipo)}</span></button>`).join("")}</div></section>
- <section class="step${cur?" done":""}${S_?"":" off"}"><header><span class="n">2</span><div><h2>Tu plot</h2><p>${cur?`${esc(cur.nombre||"Plot")} · ${tot} equipos`:"Dibuja dónde está cada luz, o sube el archivo si ya lo tienes."}</p></div></header>
+ let h=`<div class="home"><section class="hero"><h1>Bienvenido</h1></section>
+ ${invHTML(S_)}
+ <section class="step"><header><div><h2>Tu plot</h2><p>${cur?`${esc(cur.nombre||"Plot")} · ${tot} equipos`:"Dibuja dónde está cada luz, o sube el archivo si ya lo tienes."}</p></div></header>
   ${S_?`<div class="hplot">${cur?`<svg viewBox="0 0 ${cur.w} ${cur.h}" role="img" aria-label="Plot de ${esc(S_.nombre)}">${plotInner(cur,"dark",false)}</svg>`:""}
    <div style="display:flex;flex-direction:column;gap:12px;min-width:0">${cur?countTable(rows):""}
     <div class="row2"><button class="btn${cur?"":" pri"}" type="button" id="h-edit">${cur?"Abrir en el editor":"Crear plot"}</button>${DB?`<button class="btn" type="button" id="h-filebtn">Importar archivo…</button><input id="h-file" type="file" accept=".json,application/json" hidden>`:""}</div>
     ${DB&&opts?`<div class="row2"><select id="h-saved" aria-label="Plot guardado" style="max-width:260px">${opts}</select><button class="btn" type="button" id="h-use">Usar este plot</button></div>`:""}
     <div class="msg" role="status" id="h-msg">${esc(homeMsg)}</div></div></div>`:lock("Primero elige tu sucursal.")}</section>
- <section class="step${S_&&eqFilled()>=5?" done":""}${S_?"":" off"}"><header><span class="n">3</span><div><h2>Tu equipo</h2><p>Computadora, software, hardware, show control y luces. Lo usamos para que las escenas funcionen en tu sistema.</p></div></header>
+ <section class="step"><header><div><h2>Tu equipo</h2><p>Computadora, software, hardware, show control y luces. Lo usamos para que las escenas funcionen en tu sistema.</p></div></header>
   ${S_?eqFormHTML()+`<div class="row2"><label class="ctl" style="flex:1;min-width:180px">Lo llenó <input id="eq-autor" value="${esc(EQ.autor)}" placeholder="Tu nombre"></label><button class="btn pri" type="button" id="eq-save">Guardar equipo</button></div>
    <div class="msg" role="status" id="eq-msg">${esc(eqMsg||(EQ.updatedAt?"Guardado el "+invDate(EQ.updatedAt)+(EQ.autor?" por "+EQ.autor:"")+".":""))}</div>`:lock("Primero elige tu sucursal.")}</section>
- <section class="step${S_?"":" off"}"><header><span class="n">4</span><div><h2>Tus escenas</h2><p>Básicas, sugeridas para tu plot y experimentos.</p></div></header>
+ <section class="step"><header><div><h2>Tus escenas</h2><p>Básicas, sugeridas para tu plot y experimentos.</p></div></header>
   ${!DEV?`<p class="hint" style="margin:0">Las escenas se activan cuando revisemos tu plot y tu equipo.</p>`:S_?`<div class="sgrp"><h3>Básicas</h3><div class="grid">${GENERALES.map(e=>sceneCard(e,S_.cabezas)).join("")}</div>
    <h3>Sugeridas para ${esc(S_.nombre)}</h3><div class="grid">${S_.escenas.map(e=>sceneCard(e,S_.cabezas)).join("")}</div>
    <h3>Experimentos</h3><div class="grid">${EXPERIMENTOS.map(e=>sceneCard(e,S_.cabezas)).join("")}</div></div>`:lock("Primero elige tu sucursal.")}</section></div>`;
  main.innerHTML=h;
  main.querySelectorAll("canvas[data-o]").forEach(c=>addViz(c,JSON.parse(c.dataset.o)));
- main.querySelectorAll("[data-suc]").forEach(b=>b.onclick=()=>{homeMsg="";eqMsg="";setSuc(b.dataset.suc,false)});
- if(!S_)return;
+ bindInv(S_);
  const q=id=>main.querySelector("#"+id),say=t=>{homeMsg=t;const m=q("h-msg");if(m)m.textContent=t};
  const write=async d=>{try{await applyPlotToSuc(S_.id,d);homeMsg="Plot cargado en "+S_.nombre+".";renderHome()}catch(e){say(e&&e.code==="invalid_argument"?"No se pudo cargar: tu acceso es de solo lectura o el plot es demasiado grande.":"No se pudo cargar. Intenta de nuevo.")}};
  q("h-edit").onclick=()=>{if(cur){const keep=ED?{tool:ED.tool,sym:ED.sym,filaT:ED.filaT,filaN:ED.filaN}:{};ED={...newED(),...keep,...cur,id:null,items:cur.items.map(clean).filter(Boolean)};saveDraft()}view="plot";render();window.scrollTo(0,0)};
@@ -1223,7 +1231,7 @@ async function saveEq(){const m=$("#eq-msg"),say=t=>{eqMsg=t;if(m)m.textContent=
  const d={...eqClean(EQ.v),autor:String(EQ.autor||"").trim().slice(0,40),updatedAt:Date.now()};
  try{await DB.collection("equipo").doc(EQ.sid).set(d);EQ.dirty=false;EQ.v=eqClean(d);EQ.autor=d.autor;EQ.updatedAt=d.updatedAt;eqMsg="";renderHome();say("Equipo guardado.")}
  catch(e){say("No se pudo guardar. Puede que tu acceso sea de solo lectura.")}}
-function refreshHome(){if(view!=="home")return;const a=document.activeElement;if(a&&main.contains(a)&&a.matches("input,select,textarea"))return;if(EQ&&EQ.dirty)return;renderHome()}
+function refreshHome(){if(view!=="home")return;const a=document.activeElement;if(a&&main.contains(a)&&a.matches("input,select,textarea"))return;if(EQ&&EQ.dirty||INV&&INV.dirty)return;renderHome()}
 
 /* ===== INVENTARIO ===== */
 const IST={ok:["Funciona",ST.ok.c],int:["Intermitente",ST.int.c],rep:["En reparación",ST.rep.c],sb:["Stand by","#7aa7ff"],baja:["Baja","#74777f"]};
@@ -1238,8 +1246,7 @@ function invTotals(){const t={};Object.keys(IST).forEach(k=>t[k]=0);let all=0;IN
 function invSumHTML(){const {t,all}=invTotals();return`<span><b>${all}</b> equipos</span>${Object.entries(IST).filter(([k])=>t[k]).map(([k,[l,c]])=>`<span><i style="background:${c}"></i>${t[k]} ${l.toLowerCase()}</span>`).join("")}`}
 const invDate=ts=>new Date(ts).toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"});
 function invHTML(S_){const names=[...new Set(Object.values(MODELOS).flat().map(x=>x[1]))];
- return`<section><h1>Inventario · ${esc(S_.nombre)}</h1><p class="lead">Todo el equipo de la sucursal, cuántos hay y en qué estado están. ${INV.saved?"Última actualización: "+invDate(INV.updatedAt)+(INV.autor?" por "+esc(INV.autor):"")+".":"Todavía no se ha guardado: la lista sale del plot de la sucursal. Revísala, completa lo que falte y guarda."}</p></section>
-<section class="rules inv">
+ return`<section class="step inv"><header><div><h2>Inventario · ${esc(S_.nombre)}</h2><p>Todo el equipo de la sucursal, cuántos hay y en qué estado están. ${INV.saved?"Última actualización: "+invDate(INV.updatedAt)+(INV.autor?" por "+esc(INV.autor):"")+".":"Todavía no se ha guardado: la lista sale del plot de la sucursal. Revísala, completa lo que falte y guarda."}</p></div></header>
  <div class="invsum" id="inv-sum">${invSumHTML()}</div>
  <div class="tblw"><table class="invt"><thead><tr><th>Equipo</th><th>Cant.</th><th>Estado</th><th>Notas</th><th><span class="sr">Quitar</span></th></tr></thead><tbody>
  ${INV.items.map((i,n)=>`<tr><td><input list="inv-dl" data-i="${n}" data-k="eq" value="${esc(i.eq)}" aria-label="Equipo" placeholder="Nombre del equipo"></td>
@@ -1257,9 +1264,8 @@ function invHTML(S_){const names=[...new Set(Object.values(MODELOS).flat().map(x
  <p class="hint" style="margin:0">${LOCAL_MODE?"En esta página el inventario se guarda solo en este dispositivo. Para compartirlo, exporta el PDF.":"El inventario se guarda para todos los que abren este manual."}</p>
 </section>`}
 function invSay(t){invMsg=t;const m=$("#inv-msg");if(m)m.textContent=t}
-function renderInv(){const S_=SUCURSALES.find(s=>s.id===suc);
- if(!S_){main.innerHTML=pickerHTML("¿De qué sucursal es el inventario?");main.querySelectorAll("[data-suc]").forEach(b=>b.onclick=()=>setSuc(b.dataset.suc,true));return}
- invLoad(S_);main.innerHTML=invHTML(S_);
+function renderInv(){if(view==="home")renderHome()}
+function bindInv(S_){
  main.querySelectorAll(".invt [data-k]").forEach(el=>{el.oninput=el.onchange=()=>{const it=INV.items[+el.dataset.i];if(!it)return;
   it[el.dataset.k]=el.dataset.k==="cant"?Math.max(0,Math.min(999,Math.round(+el.value||0))):el.value;INV.dirty=true;$("#inv-sum").innerHTML=invSumHTML()}});
  main.querySelectorAll("[data-invdel]").forEach(b=>b.onclick=()=>{INV.items.splice(+b.dataset.invdel,1);INV.dirty=true;invMsg="";renderInv()});
@@ -1268,7 +1274,7 @@ function renderInv(){const S_=SUCURSALES.find(s=>s.id===suc);
  $("#inv-reset").onclick=()=>{if(!invAsk){invAsk=true;renderInv();return}invAsk=false;INV.items=invSeed(S_);INV.dirty=true;invMsg="Lista cargada del plot. Guarda para conservarla.";renderInv()};
  $("#inv-save").onclick=saveInv;$("#inv-pdf").onclick=()=>exportInvPDF(S_);
 }
-function refreshInv(){if(view==="inv"&&!(INV&&INV.dirty)){const a=document.activeElement;if(a&&main.contains(a)&&a.matches("input,select"))return;renderInv()}}
+function refreshInv(){refreshHome()}
 async function saveInv(){if(!DB){invSay("Guardar no está disponible en esta vista.");return}
  const items=INV.items.map(invClean).filter(i=>i.eq.trim());invSay("Guardando…");
  try{await DB.collection("inventario").doc(INV.sid).set({items,autor:(INV.autor||"").trim().slice(0,40),updatedAt:Date.now()});INV.dirty=false;invMsg="Inventario guardado.";renderInv()}
@@ -1297,7 +1303,7 @@ async function exportInvPDF(S_){
    cells.forEach((c,ci)=>{doc.setFont("helvetica",ci===0?"bold":"normal");doc.setTextColor(...(ci===2?rgb(PC[i.estado]):[35,35,35]));doc.text(c,cols[ci][1],y)});
    y+=hgt});
   if(!items.length){doc.setFont("helvetica","normal");doc.setTextColor(120,120,120);doc.text("Sin equipos registrados.",12,y)}
-  const pages=doc.getNumberOfPages();for(let p=1;p<=pages;p++){doc.setPage(p);doc.setFontSize(8);doc.setTextColor(150,150,150);doc.setFont("helvetica","normal");doc.text("Manual de Movimientos LJ",12,292);doc.text(p+" / "+pages,198,292,{align:"right"})}
+  const pages=doc.getNumberOfPages();for(let p=1;p<=pages;p++){doc.setPage(p);doc.setFontSize(8);doc.setTextColor(150,150,150);doc.setFont("helvetica","normal");doc.text("Light Jockeys · Portal técnico",12,292);doc.text(p+" / "+pages,198,292,{align:"right"})}
   const slug=("inventario-"+S_.nombre).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   await DL.save({filename:slug+".pdf",data:doc.output("blob")});invSay("PDF listo.")}
  catch(e){invSay(e&&e.code==="declined"?"Descarga cancelada.":e&&e.code==="rate_limited"?"Ya hay una descarga pendiente. Intenta en un momento.":e&&e.code==="host_unavailable"?"Esta app no puede guardar archivos. Ábrelo en un navegador o computadora.":"No se pudo generar el PDF.")}
