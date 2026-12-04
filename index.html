@@ -230,8 +230,9 @@ main>*,.inv>*{min-width:0}
 .chip{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap}
 .chip:hover{border-color:var(--edge);background:var(--hover)}
 .chip span{color:var(--muted)}
-dialog.sucdlg{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:24px;width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 48px)}
-dialog.sucdlg::backdrop{background:rgba(5,6,8,.7);backdrop-filter:blur(3px)}
+.sucov{position:fixed;inset:0;z-index:50;background:rgba(5,6,8,.72);display:grid;place-items:center;padding:16px}
+.sucov[hidden]{display:none!important}
+.sucdlg{position:relative;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:24px;width:min(620px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .sucdlg .pbtn{padding:18px 16px}.sucdlg h2{margin:0 0 4px}.sucdlg .lead{margin:0 0 16px}
 .sucdlg .dx{position:absolute;top:14px;right:14px;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
 .step .actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -267,7 +268,7 @@ dialog.sucdlg::backdrop{background:rgba(5,6,8,.7);backdrop-filter:blur(3px)}
   <button class="btn" id="play" type="button" aria-pressed="false">Pausa</button>
 </div></div>
 <main class="wrap" id="main"></main>
-<dialog class="sucdlg" id="suc-dlg" aria-labelledby="suc-dlg-t"><button class="dx" type="button" id="suc-dlg-x" aria-label="Cerrar">×</button><h2 id="suc-dlg-t">Elige tu sucursal</h2><p class="lead">Elige la tuya para empezar.</p><div class="pgrid" id="suc-dlg-g"></div></dialog>
+<div class="sucov" id="suc-dlg" hidden><div class="sucdlg" role="dialog" aria-modal="true" aria-labelledby="suc-dlg-t"><button class="dx" type="button" id="suc-dlg-x" aria-label="Cerrar">×</button><h2 id="suc-dlg-t">Elige tu sucursal</h2><p class="lead">Elige la tuya para empezar.</p><div class="pgrid" id="suc-dlg-g"></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -649,7 +650,7 @@ ${S_.avisos?`<section class="rules"><h2>Antes de programar</h2><ol>${S_.avisos.m
  main.querySelectorAll("[data-suc]").forEach(b=>b.onclick=()=>setSuc(b.dataset.suc,true));
 }
 function setSuc(id,go){suc=id||null;try{id?localStorage.setItem("lj-suc",id):localStorage.removeItem("lj-suc")}catch(e){}
- if(id&&location.hash!=="#"+id)history.replaceState(null,"","#"+id);render();if(go&&view!=="home")window.scrollTo(0,0)}
+ try{if(id&&location.hash!=="#"+id)history.replaceState(null,"","#"+id)}catch(e){}render();if(go&&view!=="home")window.scrollTo(0,0)}
 $("#suc-chip").onclick=()=>openSucDlg();
 {let n=0,t=0;$(".brand").onclick=()=>{clearTimeout(t);t=setTimeout(()=>n=0,1500);if(++n<5)return;n=0;DEV=!DEV;try{localStorage.setItem("lj-dev",DEV?"1":"")}catch(e){}render()}}
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{view=t.dataset.v;render()});
@@ -1193,10 +1194,12 @@ function eqFormHTML(){return`<div class="eqf">${EQF.map(f=>{if(f[0]==="h")return
  return`<label class="${t==="area"?"w":""}">${l}${c}</label>`}).join("")}</div>`}
 function openSucDlg(){const d=$("#suc-dlg"),g=$("#suc-dlg-g");
  g.innerHTML=SUCURSALES.map(s=>`<button class="pbtn" type="button" data-dsuc="${s.id}" aria-pressed="${s.id===suc}"><b>${esc(s.nombre)}</b></button>`).join("");
- g.querySelectorAll("[data-dsuc]").forEach(b=>b.onclick=()=>{d.close();homeMsg="";eqMsg="";invMsg="";invAsk=false;setSuc(b.dataset.dsuc,false)});
- $("#suc-dlg-x").hidden=!suc;if(!d.open)d.showModal()}
-$("#suc-dlg").addEventListener("cancel",e=>{if(!suc)e.preventDefault()});
-$("#suc-dlg-x").onclick=()=>$("#suc-dlg").close();
+ g.querySelectorAll("[data-dsuc]").forEach(b=>b.onclick=()=>{closeSucDlg();homeMsg="";eqMsg="";invMsg="";invAsk=false;setSuc(b.dataset.dsuc,false)});
+ $("#suc-dlg-x").hidden=!suc;d.hidden=false;const p=g.querySelector("[aria-pressed=true]")||g.querySelector("button");if(p)try{p.focus({preventScroll:true})}catch(e){}}
+function closeSucDlg(){$("#suc-dlg").hidden=true}
+$("#suc-dlg-x").onclick=closeSucDlg;
+$("#suc-dlg").addEventListener("click",e=>{if(e.target.id==="suc-dlg"&&suc)closeSucDlg()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&suc&&!$("#suc-dlg").hidden)closeSucDlg()});
 function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucPlot(S_):null;if(S_){eqLoad(S_);invLoad(S_)}
  if(!S_){main.innerHTML=`<div class="home"><section class="hero"><h1>Bienvenido</h1></section><section class="step"><div class="actions"><p class="lead" style="margin:0">Para empezar, elige tu sucursal.</p><button class="btn pri" type="button" id="h-pick">Elegir sucursal</button></div></section></div>`;
   $("#h-pick").onclick=openSucDlg;openSucDlg();return}
@@ -1205,19 +1208,19 @@ function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucP
  const lock=t=>S_?"":`<p class="hint" style="margin:0">${t}</p>`;
  let h=`<div class="home"><section class="hero"><h1>Bienvenido</h1></section>
  ${invHTML(S_)}
- <section class="step"><header><div><h2>Tu plot</h2><p>${cur?`${esc(cur.nombre||"Plot")} · ${tot} equipos`:"Dibuja dónde está cada luz, o sube el archivo si ya lo tienes."}</p></div></header>
-  ${S_?`<div class="hplot">${cur?`<svg viewBox="0 0 ${cur.w} ${cur.h}" role="img" aria-label="Plot de ${esc(S_.nombre)}">${plotInner(cur,"dark",false)}</svg>`:""}
-   <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
-    <div class="row2"><button class="btn${cur?"":" pri"}" type="button" id="h-edit">${cur?"Abrir en el editor":"Crear plot"}</button>${DB?`<button class="btn" type="button" id="h-filebtn">Importar archivo…</button><input id="h-file" type="file" accept=".json,application/json" hidden>`:""}</div>
-    ${DB&&opts?`<div class="row2"><select id="h-saved" aria-label="Plot guardado" style="max-width:260px">${opts}</select><button class="btn" type="button" id="h-use">Usar este plot</button></div>`:""}
-    <div class="msg" role="status" id="h-msg">${esc(homeMsg)}</div></div></div>`:lock("Primero elige tu sucursal.")}</section>
  <section class="step"><header><div><h2>Sistema de control</h2><p>La computadora, el software y el hardware con los que controlas las luces. Las luces van en el inventario.</p></div></header>
   ${S_?eqFormHTML()+`<div class="row2"><label class="ctl" style="flex:1;min-width:180px">Lo llenó <input id="eq-autor" value="${esc(EQ.autor)}" placeholder="Tu nombre"></label><button class="btn pri" type="button" id="eq-save">Guardar sistema</button></div>
    <div class="msg" role="status" id="eq-msg">${esc(eqMsg||(EQ.updatedAt?"Guardado el "+invDate(EQ.updatedAt)+(EQ.autor?" por "+EQ.autor:"")+".":""))}</div>`:lock("Primero elige tu sucursal.")}</section>
  <section class="step"><header><div><h2>Tus escenas</h2><p>Básicas, sugeridas para tu plot y experimentos.</p></div></header>
   ${!DEV?`<p class="hint" style="margin:0">Las escenas se activan cuando revisemos tu plot y tu equipo.</p>`:S_?`<div class="sgrp"><h3>Básicas</h3><div class="grid">${GENERALES.map(e=>sceneCard(e,S_.cabezas)).join("")}</div>
    <h3>Sugeridas para ${esc(S_.nombre)}</h3><div class="grid">${S_.escenas.map(e=>sceneCard(e,S_.cabezas)).join("")}</div>
-   <h3>Experimentos</h3><div class="grid">${EXPERIMENTOS.map(e=>sceneCard(e,S_.cabezas)).join("")}</div></div>`:lock("Primero elige tu sucursal.")}</section></div>`;
+   <h3>Experimentos</h3><div class="grid">${EXPERIMENTOS.map(e=>sceneCard(e,S_.cabezas)).join("")}</div></div>`:lock("Primero elige tu sucursal.")}</section>
+ <section class="step"><header><div><h2>Tu plot</h2><p>${cur?`${esc(cur.nombre||"Plot")} · ${tot} equipos`:"Dibuja dónde está cada luz, o sube el archivo si ya lo tienes."}</p></div></header>
+  ${S_?`<div class="hplot">${cur?`<svg viewBox="0 0 ${cur.w} ${cur.h}" role="img" aria-label="Plot de ${esc(S_.nombre)}">${plotInner(cur,"dark",false)}</svg>`:""}
+   <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+    <div class="row2"><button class="btn${cur?"":" pri"}" type="button" id="h-edit">${cur?"Abrir en el editor":"Crear plot"}</button>${DB?`<button class="btn" type="button" id="h-filebtn">Importar archivo…</button><input id="h-file" type="file" accept=".json,application/json" hidden>`:""}</div>
+    ${DB&&opts?`<div class="row2"><select id="h-saved" aria-label="Plot guardado" style="max-width:260px">${opts}</select><button class="btn" type="button" id="h-use">Usar este plot</button></div>`:""}
+    <div class="msg" role="status" id="h-msg">${esc(homeMsg)}</div></div></div>`:lock("Primero elige tu sucursal.")}</section></div>`;
  main.innerHTML=h;
  main.querySelectorAll("canvas[data-o]").forEach(c=>addViz(c,JSON.parse(c.dataset.o)));
  bindInv(S_);
@@ -1342,6 +1345,7 @@ const useCap=n=>LOCAL_MODE?Promise.resolve(LOCAL[n]||null):window.claude.use(n);
 registerModels(libRead());
 if(!reduce)B=.6;else B=1.3;
 render();
+if(view==="home"&&suc)openSucDlg();
 </script>
 
 </body></html>
