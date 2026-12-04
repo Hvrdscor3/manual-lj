@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Administración · Light Jockeys</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0f11;--panel:#16171a;--panel2:#1e2024;--line:#2a2c31;--edge:#3a3d44;--fg:#ededee;--muted:#9a9ca3;--accent:#f2efe6;--accent-ink:#111214;--ok:#2e9e4f;--warn:#e08a00;--bad:#d62839;--blue:#7aa7ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(26px,4vw,34px)}h2{font-size:20px}h3{font-size:16px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:5;background:rgba(14,15,17,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
+.brand b{font-family:"Inter Tight";font-size:19px}.brand b span{color:var(--muted);font-weight:600}.brand small{display:block;color:var(--muted);font-size:12px}
+main{padding:28px 0 60px;display:flex;flex-direction:column;gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.card>header{position:static;background:none;border:0;backdrop-filter:none;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.muted{color:var(--muted)}.small{font-size:13px}
+.btn{font:inherit;font-size:14px;font-weight:500;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--edge)}.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.btn.pri:hover{filter:brightness(.94)}
+.btn.danger{color:#ff9aa5}.btn:disabled{opacity:.5;cursor:wait}
+input{font:inherit;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:10px 12px;color:var(--fg)}
+input:focus{outline:none;border-color:#8a8d95}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.login{max-width:380px;margin:8vh auto 0}
+.msg{min-height:1em;font-size:14px;color:#ffcf7a;margin:0}
+.req{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.req p{margin:4px 0 0}.req .acts{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end}
+.quote{white-space:pre-wrap;color:var(--fg)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.p-none{color:var(--muted)}.p-lock{color:var(--blue)}.p-open{color:#5fd38a}.p-pend{color:#ffb547}
+.tblw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--muted);text-align:left;font-size:12.5px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.cell{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.cell .row{display:flex;gap:6px;flex-wrap:wrap}
+.cell .btn{padding:5px 10px;font-size:13px}
+.det{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px}
+.det dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}.det dt{color:var(--muted)}.det dd{margin:0}
+.det table td,.det table th{padding:6px 8px}
+.empty{color:var(--muted);font-size:14px;margin:0}
+@media (max-width:640px){.req{grid-template-columns:1fr}.req .acts{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><b>Light <span>Jockeys</span></b><small>Administración del portal técnico</small></div><div id="who"></div></div></header>
+<main class="wrap" id="main"></main>
+<script>
+const SB={url:"https://bstwswxraymgeucrsgdk.supabase.co",key:"sb_publishable_aEX65ozyBFsx6j78pPRO4g_TwEEQRy0"};
+const SUC={roma:"Roma",pedregal:"Pedregal",pdc:"PDC",aguascalientes:"Aguascalientes",queretaro:"Querétaro",puebla:"Puebla",satelite:"Satélite",animas:"Ánimas",xalapa:"Xalapa",lagos:"Lagos",metepec:"Metepec"};
+const SEC={sistema:"Sistema de control",inventario:"Equipo de luminarias"};
+const EQL=[["tipo","Tipo de computadora"],["modelo","Marca y modelo"],["cpu","Procesador"],["ram","RAM"],["so","Sistema operativo"],["dmx","Software de iluminación"],["dmxv","Versión"],["dj","Software DJ"],["sc","Show control"],["iface","Interfaz DMX / nodo"],["univ","Universos DMX"],["players","Reproductores y mixer"],["midi","Controladores MIDI"],["red","Red"],["notas","Notas"]];
+const EST={ok:"Funciona",int:"Intermitente",rep:"En reparación",sb:"Stand by",baja:"Baja"};
+const $=s=>document.querySelector(s),main=$("#main");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fecha=t=>new Date(t).toLocaleString("es-MX",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+let S=null,REGS=[],SOLS=[],OPEN={},MSG="",BUSY=false;
+try{S=JSON.parse(localStorage.getItem("lj-admin")||"null")}catch(e){}
+
+async function auth(grant,body){const r=await fetch(SB.url+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw d;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+(d.expires_in||3600)*1000-60000,email:d.user&&d.user.email};localStorage.setItem("lj-admin",JSON.stringify(S))}
+async function token(){if(!S)throw{code:401};if(Date.now()>S.exp)await auth("refresh_token",{refresh_token:S.rt});return S.at}
+async function api(path,opt={}){const t=await token();const r=await fetch(SB.url+"/rest/v1/"+path,{...opt,headers:{apikey:SB.key,Authorization:"Bearer "+t,"Content-Type":"application/json",...(opt.headers||{})}});
+ if(r.status===401){logout();throw{code:401}}if(!r.ok){let m="";try{m=(await r.json()).message}catch(e){}throw{code:r.status,message:m}}const x=await r.text();return x?JSON.parse(x):null}
+function logout(){S=null;localStorage.removeItem("lj-admin");render()}
+
+function renderLogin(err){$("#who").innerHTML="";main.innerHTML=`<section class="card login"><h1>Administración</h1><p class="muted" style="margin:0">Entra con tu cuenta de administrador.</p>
+ <form id="lf" style="display:flex;flex-direction:column;gap:12px"><label>Correo<input id="le" type="email" autocomplete="username" required></label><label>Contraseña<input id="lp" type="password" autocomplete="current-password" required></label>
+ <button class="btn pri" type="submit" id="lb">Entrar</button><p class="msg" role="status">${esc(err||"")}</p></form></section>`;
+ $("#lf").onsubmit=async e=>{e.preventDefault();$("#lb").disabled=true;try{await auth("password",{email:$("#le").value.trim(),password:$("#lp").value});await load()}catch(x){renderLogin("Correo o contraseña incorrectos.")}}}
+
+async function load(){try{const a=await api("admins?select=user_id");if(!a||!a.length){logout();renderLogin("Esta cuenta no es administradora.");return}
+ [REGS,SOLS]=await Promise.all([api("registros?select=*"),api("solicitudes?select=*&order=created_at.desc&limit=100")]);MSG="";render()}
+ catch(e){if(e.code!==401){MSG="No se pudo cargar. Revisa tu conexión.";render()}}}
+
+const reg=(s,sec)=>REGS.find(r=>r.sucursal===s&&r.seccion===sec);
+const pend=(s,sec)=>SOLS.find(x=>x.sucursal===s&&x.seccion===sec&&x.estado==="pendiente");
+function pill(s,sec){const r=reg(s,sec);if(!r)return`<span class="pill p-none"><i></i>Sin datos</span>`;if(!r.bloqueado)return`<span class="pill p-open"><i></i>Edición activa</span>`;
+ return pend(s,sec)?`<span class="pill p-pend"><i></i>Pide cambios</span>`:`<span class="pill p-lock"><i></i>Bloqueado</span>`}
+function detail(r){if(!r)return"";const d=r.datos||{};
+ if(r.seccion==="sistema"){const rows=EQL.filter(([k])=>d[k]).map(([k,l])=>`<dt>${l}</dt><dd>${esc(d[k])}</dd>`).join("");return`<div class="det">${rows?`<dl>${rows}</dl>`:`<p class="empty">Sin datos llenos.</p>`}</div>`}
+ const it=Array.isArray(d.items)?d.items:[],tot=it.reduce((a,i)=>a+(+i.cant||0),0);
+ return`<div class="det"><p class="small muted" style="margin:0 0 8px">${tot} equipos</p>${it.length?`<div class="tblw"><table><thead><tr><th>Equipo</th><th>Cant.</th><th>Estado</th><th>Notas</th></tr></thead><tbody>${it.map(i=>`<tr><td>${esc(i.eq)}</td><td>${+i.cant||0}</td><td>${esc(EST[i.estado]||i.estado)}</td><td>${esc(i.notas)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">Sin equipos.</p>`}</div>`}
+function cell(s,sec){const r=reg(s,sec),k=s+"|"+sec;
+ return`<div class="cell">${pill(s,sec)}${r?`<span class="small muted">${fecha(r.updated_at)}${r.autor?" · "+esc(r.autor):""}</span><div class="row"><button class="btn" data-ver="${k}">${OPEN[k]?"Ocultar":"Ver"}</button>${r.bloqueado?`<button class="btn" data-unlock="${k}">Activar edición</button>`:`<button class="btn" data-lock="${k}">Bloquear</button>`}</div>`:""}</div>`}
+
+function render(){if(!S){renderLogin();return}
+ $("#who").innerHTML=`<button class="btn" id="lo">Salir</button>`;$("#lo").onclick=logout;
+ const P=SOLS.filter(x=>x.estado==="pendiente"),H=SOLS.filter(x=>x.estado!=="pendiente").slice(0,15);
+ const opened=Object.keys(OPEN).filter(k=>OPEN[k]);
+ main.innerHTML=`<section><h1>Panel de administración</h1><p class="muted" style="margin:6px 0 0">Aprueba cambios y revisa lo que guardó cada sucursal.</p></section>
+ ${MSG?`<p class="msg">${esc(MSG)}</p>`:""}
+ <section class="card"><header><h2>Solicitudes pendientes ${P.length?`<span class="pill p-pend" style="margin-left:6px"><i></i>${P.length}</span>`:""}</h2><button class="btn" id="rf">Actualizar</button></header>
+ ${P.length?P.map(x=>`<div class="req"><div><b>${esc(SUC[x.sucursal]||x.sucursal)}</b> <span class="muted">· ${SEC[x.seccion]}</span><p class="small muted">${fecha(x.created_at)}${x.nombre?" · "+esc(x.nombre):""}</p><p class="quote">${esc(x.mensaje||"Sin mensaje")}</p></div>
+  <div class="acts"><button class="btn pri" data-ok="${x.id}">Activar edición</button><button class="btn danger" data-no="${x.id}">Rechazar</button></div></div>`).join(""):`<p class="empty">No hay solicitudes pendientes.</p>`}</section>
+ <section class="card"><header><h2>Sucursales</h2><span class="small muted">${REGS.length} secciones guardadas</span></header>
+ <div class="tblw"><table><thead><tr><th>Sucursal</th><th>${SEC.sistema}</th><th>${SEC.inventario}</th></tr></thead><tbody>
+ ${Object.entries(SUC).map(([id,n])=>`<tr><td><b>${n}</b></td><td>${cell(id,"sistema")}</td><td>${cell(id,"inventario")}</td></tr>${["sistema","inventario"].filter(sec=>OPEN[id+"|"+sec]).map(sec=>`<tr><td></td><td colspan="2"><p class="small muted" style="margin:0 0 6px">${n} · ${SEC[sec]}</p>${detail(reg(id,sec))}</td></tr>`).join("")}`).join("")}
+ </tbody></table></div></section>
+ <section class="card"><header><h2>Historial</h2></header>${H.length?H.map(x=>`<p class="small" style="margin:0"><span class="pill ${x.estado==="aprobada"?"p-open":"p-none"}"><i></i>${x.estado==="aprobada"?"Aprobada":"Rechazada"}</span> <b>${esc(SUC[x.sucursal]||x.sucursal)}</b> · ${SEC[x.seccion]} · <span class="muted">${fecha(x.resuelta_at||x.created_at)} · ${esc((x.mensaje||"").slice(0,90))}</span></p>`).join(""):`<p class="empty">Todavía no hay solicitudes resueltas.</p>`}</section>`;
+ $("#rf").onclick=load;
+ main.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{OPEN[b.dataset.ver]=!OPEN[b.dataset.ver];render()});
+ const act=async(b,fn)=>{if(BUSY)return;BUSY=true;b.disabled=true;try{await fn();await load()}catch(e){MSG="No se pudo completar. Intenta de nuevo.";render()}BUSY=false};
+ const setLock=(k,v)=>{const[s,sec]=k.split("|");return api(`registros?sucursal=eq.${s}&seccion=eq.${sec}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({bloqueado:v})})};
+ const resolve=(id,estado)=>api(`solicitudes?id=eq.${id}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({estado,resuelta_at:new Date().toISOString()})});
+ const closePend=async k=>{const[s,sec]=k.split("|");const p=SOLS.filter(x=>x.sucursal===s&&x.seccion===sec&&x.estado==="pendiente");for(const x of p)await resolve(x.id,"aprobada")};
+ main.querySelectorAll("[data-unlock]").forEach(b=>b.onclick=()=>act(b,async()=>{await setLock(b.dataset.unlock,false);await closePend(b.dataset.unlock)}));
+ main.querySelectorAll("[data-lock]").forEach(b=>b.onclick=()=>act(b,()=>setLock(b.dataset.lock,true)));
+ main.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>act(b,async()=>{const x=SOLS.find(y=>y.id==b.dataset.ok);await setLock(x.sucursal+"|"+x.seccion,false);await closePend(x.sucursal+"|"+x.seccion)}));
+ main.querySelectorAll("[data-no]").forEach(b=>b.onclick=()=>act(b,()=>resolve(b.dataset.no,"rechazada")));
+}
+if(S)load();else render();
+setInterval(()=>{if(S&&!document.hidden&&!BUSY)load()},60000);
+</script>
+</body>
+</html>

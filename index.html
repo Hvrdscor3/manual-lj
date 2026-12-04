@@ -244,6 +244,13 @@ main>*,.inv>*{min-width:0}
 .pickc h1{margin:0}.pickc .lead{margin:0 0 8px}.pickc .kick{margin:0;font-size:13px;color:var(--muted)}
 .pickc .pbtn{padding:20px 18px}.pickc #pick-back{align-self:flex-start}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+.lockbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:14px;color:var(--muted)}
+.lockbar b{color:var(--fg)}.lockbar .btn{margin-left:auto}.lockbar.ok{border-color:#2e9e4f;color:#9fe3b4}.lockbar.warn{border-color:#e08a00;color:#ffcf7a}
+.lockbar .pend{color:#9fc0ff;flex-basis:100%}
+.lockbar.col{flex-direction:column;align-items:stretch}.lockbar.col .f{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.lockbar textarea,.lockbar input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 10px;color:var(--fg);font:inherit;font-size:14px}
+.lockbar textarea{min-height:72px;resize:vertical}.lockbar input{flex:1 1 180px;width:auto;height:38px}
+input:disabled,select:disabled,textarea:disabled{opacity:.7;cursor:not-allowed}
 .sgrp{display:flex;flex-direction:column;gap:12px}.sgrp>h3{margin:6px 0 0;font-size:16px}
 @media (max-width:760px){.hplot{grid-template-columns:1fr}.step{padding:16px}}
 </style>
@@ -1188,7 +1195,7 @@ function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucP
  const lock=t=>S_?"":`<p class="hint" style="margin:0">${t}</p>`;
  let h=`<div class="home"><section class="hero"><h1>Bienvenido</h1></section>
  <section class="step"><header><div><h2>Sistema de control</h2><p>La computadora, el software y el hardware con los que controlas las luces. Las luces van en la siguiente sección.</p></div></header>
-  ${S_?eqFormHTML()+`<div class="row2"><label class="ctl" style="flex:1;min-width:180px">Lo llenó <input id="eq-autor" value="${esc(EQ.autor)}" placeholder="Tu nombre"></label><button class="btn pri" type="button" id="eq-save">Guardar sistema</button></div>
+  ${S_?eqFormHTML()+`${lockHTML("sistema")}<div class="row2"><label class="ctl" style="flex:1;min-width:180px">Lo llenó <input id="eq-autor" value="${esc(EQ.autor)}" placeholder="Tu nombre"></label><button class="btn pri" type="button" id="eq-save">Guardar sistema</button></div>
    <div class="msg" role="status" id="eq-msg">${esc(eqMsg||(EQ.updatedAt?"Guardado el "+invDate(EQ.updatedAt)+(EQ.autor?" por "+EQ.autor:"")+".":""))}</div>`:lock("Primero elige tu sucursal.")}</section>
  ${invHTML(S_)}
  ${DEV?`<section class="step"><header><div><h2>Tus escenas</h2><p>Básicas, sugeridas para tu plot y experimentos.</p></div></header>
@@ -1203,7 +1210,7 @@ function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucP
     <div class="msg" role="status" id="h-msg">${esc(homeMsg)}</div></div></div>`:lock("Primero elige tu sucursal.")}</section>`:""}</div>`;
  main.innerHTML=h;
  main.querySelectorAll("canvas[data-o]").forEach(c=>addViz(c,JSON.parse(c.dataset.o)));
- bindInv(S_);
+ bindInv(S_);bindLocks();
  const q=id=>main.querySelector("#"+id),say=t=>{homeMsg=t;const m=q("h-msg");if(m)m.textContent=t};
  const write=async d=>{try{await applyPlotToSuc(S_.id,d);homeMsg="Plot cargado en "+S_.nombre+".";renderHome()}catch(e){say(e&&e.code==="invalid_argument"?"No se pudo cargar: tu acceso es de solo lectura o el plot es demasiado grande.":"No se pudo cargar. Intenta de nuevo.")}};
  if(q("h-edit"))q("h-edit").onclick=()=>{if(cur){const keep=ED?{tool:ED.tool,sym:ED.sym,filaT:ED.filaT,filaN:ED.filaN}:{};ED={...newED(),...keep,...cur,id:null,items:cur.items.map(clean).filter(Boolean)};saveDraft()}view="plot";render();window.scrollTo(0,0)};
@@ -1214,11 +1221,12 @@ function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucP
  q("eq-autor").oninput=e=>{EQ.autor=e.target.value;EQ.dirty=true};
  q("eq-save").onclick=saveEq;
 }
-async function saveEq(){const m=$("#eq-msg"),say=t=>{eqMsg=t;if(m)m.textContent=t};if(!DB){say("Guardar no está disponible en esta vista.");return}
+async function saveEq(){const m=$("#eq-msg"),say=t=>{eqMsg=t;if(m)m.textContent=t};
+ if(SB_ON){say("Guardando…");try{await sbSave("sistema",eqClean(EQ.v),EQ.autor);EQ.dirty=false;eqMsg="";REQ.sistema={};await sbLoad();say("Sistema guardado y bloqueado.")}catch(e){say(e&&(e.code===401||e.code===403||/row-level/.test(e.message))?"Esta sección está bloqueada. Solicita cambios para editarla.":"No se pudo guardar. Revisa tu conexión.");sbLoad()}return}if(!DB){say("Guardar no está disponible en esta vista.");return}
  const d={...eqClean(EQ.v),autor:String(EQ.autor||"").trim().slice(0,40),updatedAt:Date.now()};
  try{await DB.collection("equipo").doc(EQ.sid).set(d);EQ.dirty=false;EQ.v=eqClean(d);EQ.autor=d.autor;EQ.updatedAt=d.updatedAt;eqMsg="";renderHome();say("Sistema guardado.")}
  catch(e){say("No se pudo guardar. Puede que tu acceso sea de solo lectura.")}}
-function refreshHome(){if(view!=="home")return;const a=document.activeElement;if(a&&main.contains(a)&&a.matches("input,select,textarea"))return;if(EQ&&EQ.dirty||INV&&INV.dirty)return;renderHome()}
+function refreshHome(){if(view!=="home")return;const a=document.activeElement;if(a&&main.contains(a)&&a.matches("input,select,textarea"))return;if(EQ&&EQ.dirty||INV&&INV.dirty)return;if(Object.values(REQ).some(q=>q&&q.open))return;renderHome()}
 
 /* ===== INVENTARIO ===== */
 const IST={ok:["Funciona",ST.ok.c],int:["Intermitente",ST.int.c],rep:["En reparación",ST.rep.c],sb:["Stand by","#7aa7ff"],baja:["Baja","#74777f"]};
@@ -1234,7 +1242,7 @@ function invSumHTML(){const {t,all}=invTotals();return`<span><b>${all}</b> equip
 const invDate=ts=>new Date(ts).toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"});
 function invHTML(S_){const names=[...new Set(Object.values(MODELOS).flat().map(x=>x[1]))];
  return`<section class="step inv"><header><div><h2>Equipo de luminarias · ${esc(S_.nombre)}</h2><p>Todo el equipo de la sucursal, cuántos hay y en qué estado están. ${INV.saved?"Última actualización: "+invDate(INV.updatedAt)+(INV.autor?" por "+esc(INV.autor):"")+".":"Todavía no se ha guardado. Revisa la lista, completa lo que falte y guarda."}</p></div></header>
- <div class="invsum" id="inv-sum">${invSumHTML()}</div>
+ ${lockHTML("inventario")}<div class="invsum" id="inv-sum">${invSumHTML()}</div>
  <div class="tblw"><table class="invt"><thead><tr><th>Equipo</th><th>Cant.</th><th>Estado</th><th>Notas</th><th><span class="sr">Quitar</span></th></tr></thead><tbody>
  ${INV.items.map((i,n)=>`<tr><td><input list="inv-dl" data-i="${n}" data-k="eq" value="${esc(i.eq)}" aria-label="Equipo" placeholder="Nombre del equipo"></td>
   <td class="n"><input type="number" min="0" max="999" data-i="${n}" data-k="cant" value="${i.cant}" aria-label="Cantidad"></td>
@@ -1248,7 +1256,7 @@ function invHTML(S_){const names=[...new Set(Object.values(MODELOS).flat().map(x
   <button class="btn pri" type="button" id="inv-save">Guardar inventario</button><button class="btn" type="button" id="inv-pdf">Exportar PDF</button>
   <button class="btn" type="button" disabled title="Próximamente">Enviar a plot · Próximamente</button>${DEV?`<button class="btn" type="button" id="inv-reset">${invAsk?"¿Seguro? Se reemplaza la lista":"Volver a cargar del plot"}</button>`:""}</div>
  <p class="msg" id="inv-msg" role="status">${esc(invMsg)}</p>
- <p class="hint" style="margin:0">${LOCAL_MODE?"En esta página el inventario se guarda solo en este dispositivo. Para compartirlo, exporta el PDF.":"El inventario se guarda para todos los que abren este manual."}</p>
+ <p class="hint" style="margin:0">${SB_ON?"Se guarda en el servidor de Light Jockeys.":"El inventario se guarda para todos los que abren este portal."}</p>
 </section>`}
 function invSay(t){invMsg=t;const m=$("#inv-msg");if(m)m.textContent=t}
 function renderInv(){if(view==="home")renderHome()}
@@ -1262,7 +1270,8 @@ function bindInv(S_){
  $("#inv-save").onclick=saveInv;$("#inv-pdf").onclick=()=>exportInvPDF(S_);
 }
 function refreshInv(){refreshHome()}
-async function saveInv(){if(!DB){invSay("Guardar no está disponible en esta vista.");return}
+async function saveInv(){
+ if(SB_ON){const items=INV.items.map(invClean).filter(i=>i.eq.trim());invSay("Guardando…");try{await sbSave("inventario",{items},INV.autor);INV.dirty=false;invMsg="Inventario guardado y bloqueado.";REQ.inventario={};await sbLoad();renderInv()}catch(e){invSay(e&&(e.code===401||e.code===403||/row-level/.test(e.message))?"Esta sección está bloqueada. Solicita cambios para editarla.":"No se pudo guardar. Revisa tu conexión.");sbLoad()}return}if(!DB){invSay("Guardar no está disponible en esta vista.");return}
  const items=INV.items.map(invClean).filter(i=>i.eq.trim());invSay("Guardando…");
  try{await DB.collection("inventario").doc(INV.sid).set({items,autor:(INV.autor||"").trim().slice(0,40),updatedAt:Date.now()});INV.dirty=false;invMsg="Inventario guardado.";renderInv()}
  catch(e){invSay(e&&e.code==="quota_exceeded"?"No hay espacio para guardar en este dispositivo.":"No se pudo guardar. Puede que tu acceso sea de solo lectura.")}}
@@ -1308,6 +1317,45 @@ const LOCAL={
    doc:id=>({set:async d=>{const m=read(c);m[id]=JSON.parse(JSON.stringify(d));write(c,m)},delete:async()=>{const m=read(c);delete m[id];write(c,m)}})});
   return{collection:c=>coll(c)}})()
 };
+/* ===== SERVIDOR (Supabase) · solo fuera de claude.ai ===== */
+const SB={url:"https://bstwswxraymgeucrsgdk.supabase.co",key:"sb_publishable_aEX65ozyBFsx6j78pPRO4g_TwEEQRy0"};
+const SB_ON=LOCAL_MODE;
+let REG={},SOLS={},sbErr="",REQ={};
+async function sbReq(path,opt={}){const r=await fetch(SB.url+"/rest/v1/"+path,{...opt,headers:{apikey:SB.key,"Content-Type":"application/json",...(opt.headers||{})}});
+ if(!r.ok){let m="";try{m=(await r.json()).message||""}catch(e){}throw{code:r.status,message:m}}const t=await r.text();return t?JSON.parse(t):null}
+async function sbLoad(){try{const [rs,ss]=await Promise.all([sbReq("registros?select=*"),sbReq("solicitudes?select=sucursal,seccion,estado,created_at&estado=eq.pendiente&order=created_at.desc")]);
+ const inv={},eq={};REG={};(rs||[]).forEach(r=>{REG[r.sucursal+"|"+r.seccion]=r;const b={autor:r.autor||"",updatedAt:Date.parse(r.updated_at)||0};
+  if(r.seccion==="inventario")inv[r.sucursal]={...b,items:(r.datos&&r.datos.items)||[]};else eq[r.sucursal]={...(r.datos||{}),...b}});
+ SOLS={};(ss||[]).forEach(x=>{const k=x.sucursal+"|"+x.seccion;if(!SOLS[k])SOLS[k]=x});INVS=inv;EQS=eq;sbErr=""}
+ catch(e){sbErr="No se pudo conectar con el servidor. Revisa tu conexión."}refreshHome()}
+const regOf=sec=>REG[suc+"|"+sec];
+const isLocked=sec=>SB_ON&&!!regOf(sec)&&regOf(sec).bloqueado;
+async function sbSave(sec,datos,autor){
+ await sbReq("registros?on_conflict=sucursal,seccion",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({sucursal:suc,seccion:sec,datos,autor:String(autor||"").trim().slice(0,40),bloqueado:true})})}
+const SECN={inventario:"el equipo de luminarias",sistema:"el sistema de control"};
+function lockHTML(sec){if(!SB_ON)return"";const r=regOf(sec),p=SOLS[suc+"|"+sec],q=REQ[sec]||{};
+ if(sbErr)return`<div class="lockbar warn">${esc(sbErr)}</div>`;
+ if(!r)return`<div class="lockbar">Al guardar, esta sección queda bloqueada. Para cambiarla después tendrás que solicitarlo.</div>`;
+ if(!r.bloqueado)return`<div class="lockbar ok"><b>Edición activada.</b> Haz los cambios y guarda. Al guardar se bloquea otra vez.</div>`;
+ const head=`<b>Bloqueado</b><span>Guardado el ${invDate(Date.parse(r.updated_at))}${r.autor?" por "+esc(r.autor):""}.</span>`;
+ if(q.sent||p)return`<div class="lockbar">${head}<span class="pend">${q.sent?"Tu solicitud ha sido enviada y será procesada.":"Solicitud enviada el "+invDate(Date.parse(p.created_at))+". En espera de aprobación."}</span></div>`;
+ if(!q.open)return`<div class="lockbar">${head}<button class="btn" type="button" data-req="${sec}">Solicitar cambios</button></div>`;
+ return`<div class="lockbar col">${head}<label class="f">¿Qué necesitas cambiar?<textarea data-reqmsg="${sec}" maxlength="500" placeholder="Ej. Se descompuso un beam, agregar 2 láseres nuevos…">${esc(q.msg||"")}</textarea></label>
+ <div class="row2"><input data-reqname="${sec}" maxlength="40" placeholder="Tu nombre" value="${esc(q.name||"")}"><button class="btn pri" type="button" data-reqsend="${sec}">Enviar solicitud</button><button class="btn" type="button" data-reqx="${sec}">Cancelar</button></div>
+ ${q.err?`<p class="msg">${esc(q.err)}</p>`:""}</div>`}
+function bindLocks(){
+ main.querySelectorAll("[data-req]").forEach(b=>b.onclick=()=>{REQ[b.dataset.req]={open:true};renderHome()});
+ main.querySelectorAll("[data-reqx]").forEach(b=>b.onclick=()=>{REQ[b.dataset.reqx]={};renderHome()});
+ main.querySelectorAll("[data-reqmsg]").forEach(t=>t.oninput=()=>{REQ[t.dataset.reqmsg].msg=t.value});
+ main.querySelectorAll("[data-reqname]").forEach(t=>t.oninput=()=>{REQ[t.dataset.reqname].name=t.value});
+ main.querySelectorAll("[data-reqsend]").forEach(b=>b.onclick=async()=>{const sec=b.dataset.reqsend,q=REQ[sec];
+  if(!(q.msg||"").trim()){q.err="Escribe qué necesitas cambiar.";renderHome();return}
+  b.disabled=true;b.textContent="Enviando…";
+  try{await sbReq("solicitudes",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({sucursal:suc,seccion:sec,mensaje:q.msg.trim().slice(0,500),nombre:(q.name||"").trim().slice(0,40)||null})});REQ[sec]={sent:true};await sbLoad();renderHome()}
+  catch(e){q.err="No se pudo enviar. Intenta de nuevo.";renderHome()}});
+ if(isLocked("sistema")){main.querySelectorAll("[data-eq],#eq-autor").forEach(e=>e.disabled=true);const b=$("#eq-save");if(b)b.hidden=true}
+ if(isLocked("inventario")){main.querySelectorAll(".invt [data-k],#inv-autor").forEach(e=>e.disabled=true);main.querySelectorAll("[data-invdel],#inv-add,#inv-save").forEach(e=>e.hidden=true)}
+}
 const useCap=n=>LOCAL_MODE?Promise.resolve(LOCAL[n]||null):window.claude.use(n);
 {
  useCap("db").then(db=>{DB=db;if(!db){savedErr="Guardar no está disponible en esta vista. Abre el sitio con tu cuenta de claude.ai.";renderSaved();return}
@@ -1315,8 +1363,8 @@ const useCap=n=>LOCAL_MODE?Promise.resolve(LOCAL[n]||null):window.claude.use(n);
   db.collection("plots").orderBy("updatedAt","desc").limit(200).onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(t);SAVED=s.docs.map(d=>({id:d.id,...d.data()}));savedErr="";renderSaved();renderSucPlot();refreshHome()},
    ()=>{clearTimeout(t);savedErr="No se pudieron cargar los plots guardados.";renderSaved()});
   db.collection("sucursales").onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=sanitizePlot(d.data())});SUCPLOTS=m;renderSucPlot();refreshInv();refreshHome()},()=>{});
-  db.collection("equipo").onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});EQS=m;refreshHome()},()=>{EQS=EQS||{}});
-  db.collection("inventario").onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});INVS=m;refreshInv()},()=>{INVS=INVS||{}});
+  if(!SB_ON)db.collection("equipo").onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});EQS=m;refreshHome()},()=>{EQS=EQS||{}});
+  if(!SB_ON)db.collection("inventario").onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});INVS=m;refreshInv()},()=>{INVS=INVS||{}});
   renderSucPlot();refreshHome()});
  useCap("downloads").then(d=>{DL=d});
  useCap("sample").then(sm=>{SAMPLE=sm||null;renderFinder()}).catch(()=>{});
@@ -1325,6 +1373,7 @@ const useCap=n=>LOCAL_MODE?Promise.resolve(LOCAL[n]||null):window.claude.use(n);
 registerModels(libRead());
 if(!reduce)B=.6;else B=1.3;
 render();
+if(SB_ON){sbLoad();setInterval(()=>{if(!document.hidden)sbLoad()},60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sbLoad()})}
 
 </script>
 

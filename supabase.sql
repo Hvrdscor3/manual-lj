@@ -1,0 +1,67 @@
+-- Portal técnico Light Jockeys · tablas y reglas
+-- Referencia de lo que ya está aplicado en el proyecto portaltecnico de Supabase
+
+create table if not exists registros (
+  sucursal text not null check (sucursal in ('roma','pedregal','pdc','aguascalientes','queretaro','puebla','satelite','animas','xalapa','lagos','metepec')),
+  seccion text not null check (seccion in ('inventario','sistema')),
+  datos jsonb not null check (octet_length(datos::text) < 60000),
+  autor text check (char_length(autor) <= 40),
+  bloqueado boolean not null default true,
+  updated_at timestamptz not null default now(),
+  primary key (sucursal, seccion)
+);
+
+create table if not exists solicitudes (
+  id bigint generated always as identity primary key,
+  sucursal text not null check (sucursal in ('roma','pedregal','pdc','aguascalientes','queretaro','puebla','satelite','animas','xalapa','lagos','metepec')),
+  seccion text not null check (seccion in ('inventario','sistema')),
+  nombre text check (char_length(nombre) <= 40),
+  mensaje text check (char_length(mensaje) <= 500),
+  estado text not null default 'pendiente' check (estado in ('pendiente','aprobada','rechazada')),
+  created_at timestamptz not null default now(),
+  resuelta_at timestamptz
+);
+
+create table if not exists admins (user_id uuid primary key references auth.users on delete cascade);
+
+create or replace function es_admin() returns boolean language sql stable security definer set search_path = public as
+$ select exists (select 1 from admins where user_id = auth.uid()) $;
+revoke execute on function es_admin() from public, anon;
+grant execute on function es_admin() to authenticated;
+
+alter table registros enable row level security;
+alter table solicitudes enable row level security;
+alter table admins enable row level security;
+
+-- Cualquiera puede leer
+drop policy if exists "leer registros" on registros;
+create policy "leer registros" on registros for select using (true);
+drop policy if exists "leer solicitudes" on solicitudes;
+create policy "leer solicitudes" on solicitudes for select using (true);
+
+-- Público: guardar la primera vez (queda bloqueado)
+drop policy if exists "crear registro" on registros;
+create policy "crear registro" on registros for insert to anon with check (bloqueado = true);
+-- Público: solo puede volver a guardar si el admin desbloqueó; al guardar se bloquea otra vez
+drop policy if exists "editar desbloqueado" on registros;
+create policy "editar desbloqueado" on registros for update to anon using (bloqueado = false) with check (bloqueado = true);
+-- Público: enviar solicitudes de cambio
+drop policy if exists "crear solicitud" on solicitudes;
+create policy "crear solicitud" on solicitudes for insert to anon with check (estado = 'pendiente' and resuelta_at is null);
+
+-- Admin: todo
+drop policy if exists "admin registros" on registros;
+create policy "admin registros" on registros for all to authenticated using (es_admin()) with check (es_admin());
+drop policy if exists "admin solicitudes" on solicitudes;
+create policy "admin solicitudes" on solicitudes for all to authenticated using (es_admin()) with check (es_admin());
+drop policy if exists "admin se ve" on admins;
+create policy "admin se ve" on admins for select to authenticated using (user_id = auth.uid());
+
+-- La fecha la pone el servidor
+create or replace function poner_fecha() returns trigger language plpgsql as
+$$ begin new.updated_at = now(); return new; end $$;
+drop trigger if exists registros_fecha on registros;
+create trigger registros_fecha before insert or update on registros for each row execute function poner_fecha();
+
+-- Para dar acceso de admin (después de crear el usuario en Authentication > Users):
+-- insert into admins select id from auth.users where email = 'CORREO';
