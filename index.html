@@ -570,7 +570,7 @@ requestAnimationFrame(loop);
 
 /* ===== VISTAS ===== */
 const $=s=>document.querySelector(s),main=$("#main");
-let DEV=false;try{const q=new URLSearchParams(location.search).get("dev");if(q!==null)localStorage.setItem("lj-dev",q==="0"?"":"1");DEV=!!localStorage.getItem("lj-dev")}catch(e){}
+let DEV=false;try{DEV=new URLSearchParams(location.search).get("dev")==="lj";localStorage.removeItem("lj-dev")}catch(e){}
 const PUBLIC_VIEWS=["home","pick"];
 let view="home",suc=null;
 try{suc=localStorage.getItem("lj-suc")}catch(e){}
@@ -659,7 +659,7 @@ ${S_.avisos?`<section class="rules"><h2>Antes de programar</h2><ol>${S_.avisos.m
 function setSuc(id,go){suc=id||null;try{id?localStorage.setItem("lj-suc",id):localStorage.removeItem("lj-suc")}catch(e){}
  try{if(id&&location.hash!=="#"+id)history.replaceState(null,"","#"+id)}catch(e){}render();if(go&&view!=="home")window.scrollTo(0,0)}
 $("#suc-chip").onclick=()=>{view="pick";render();window.scrollTo(0,0)};
-{let n=0,t=0;$(".brand").onclick=()=>{clearTimeout(t);t=setTimeout(()=>n=0,1500);if(++n<5)return;n=0;DEV=!DEV;try{localStorage.setItem("lj-dev",DEV?"1":"")}catch(e){}render()}}
+
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{view=t.dataset.v;render()});
 window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(SUCURSALES.some(s=>s.id===id)&&id!==suc)setSuc(id,true)});
 const bpmEl=$("#bpm");bpmEl.oninput=()=>{bpm=+bpmEl.value;$("#bpmv").textContent=bpm};
