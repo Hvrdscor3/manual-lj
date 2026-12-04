@@ -229,7 +229,7 @@ main>*,.inv>*{min-width:0}
 .chip span{color:var(--muted)}
 dialog.sucdlg{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:24px;width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 48px)}
 dialog.sucdlg::backdrop{background:rgba(5,6,8,.7);backdrop-filter:blur(3px)}
-.sucdlg h2{margin:0 0 4px}.sucdlg .lead{margin:0 0 16px}
+.sucdlg .pbtn{padding:18px 16px}.sucdlg h2{margin:0 0 4px}.sucdlg .lead{margin:0 0 16px}
 .sucdlg .dx{position:absolute;top:14px;right:14px;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
 .step .actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .sgrp{display:flex;flex-direction:column;gap:12px}.sgrp>h3{margin:6px 0 0;font-size:16px}
@@ -261,7 +261,7 @@ dialog.sucdlg::backdrop{background:rgba(5,6,8,.7);backdrop-filter:blur(3px)}
   <button class="btn" id="play" type="button" aria-pressed="false">Pausa</button>
 </div></div>
 <main class="wrap" id="main"></main>
-<dialog class="sucdlg" id="suc-dlg" aria-labelledby="suc-dlg-t"><button class="dx" type="button" id="suc-dlg-x" aria-label="Cerrar">×</button><h2 id="suc-dlg-t">Elige tu sucursal</h2><p class="lead">Verás el inventario, el plot y el equipo de esa sucursal.</p><div class="pgrid" id="suc-dlg-g"></div></dialog>
+<dialog class="sucdlg" id="suc-dlg" aria-labelledby="suc-dlg-t"><button class="dx" type="button" id="suc-dlg-x" aria-label="Cerrar">×</button><h2 id="suc-dlg-t">Elige tu sucursal</h2><p class="lead">Elige la tuya para empezar.</p><div class="pgrid" id="suc-dlg-g"></div></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -1188,7 +1188,7 @@ function eqFormHTML(){return`<div class="eqf">${EQF.map(f=>{if(f[0]==="h")return
   :`<input data-eq="${k}" ${t==="num"?'type="number" min="0" max="64" inputmode="numeric"':""} value="${v}" placeholder="${esc(o||"")}">`;
  return`<label class="${t==="area"?"w":""}">${l}${c}</label>`}).join("")}</div>`}
 function openSucDlg(){const d=$("#suc-dlg"),g=$("#suc-dlg-g");
- g.innerHTML=SUCURSALES.map(s=>`<button class="pbtn" type="button" data-dsuc="${s.id}" aria-pressed="${s.id===suc}"><b>${esc(s.nombre)}</b><span>${esc(s.venue||s.equipo)}</span></button>`).join("");
+ g.innerHTML=SUCURSALES.map(s=>`<button class="pbtn" type="button" data-dsuc="${s.id}" aria-pressed="${s.id===suc}"><b>${esc(s.nombre)}</b></button>`).join("");
  g.querySelectorAll("[data-dsuc]").forEach(b=>b.onclick=()=>{d.close();homeMsg="";eqMsg="";invMsg="";invAsk=false;setSuc(b.dataset.dsuc,false)});
  $("#suc-dlg-x").hidden=!suc;if(!d.open)d.showModal()}
 $("#suc-dlg").addEventListener("cancel",e=>{if(!suc)e.preventDefault()});
