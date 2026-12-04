@@ -120,7 +120,11 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .invsum{display:flex;flex-wrap:wrap;gap:8px}
 .invsum span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px}
 .invsum i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
-.invt{min-width:600px}.invt td:nth-child(4){width:42%}
+.invt{table-layout:fixed;width:100%;min-width:620px}
+.invt th:nth-child(1){width:42%}.invt th:nth-child(2){width:66px}.invt th:nth-child(3){width:140px}.invt th:nth-child(5){width:36px}
+.invt input,.invt select{height:36px}
+.invt input[type=number]{-moz-appearance:textfield;appearance:textfield}.invt input::-webkit-inner-spin-button,.invt input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.eqf input,.eqf select,#eq-autor{height:40px}.eqf select{padding-right:8px}
 .invt td{padding:4px 3px;vertical-align:middle}
 .invt input,.invt select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--fg);font:inherit;font-size:13px;min-width:0}
 .invt .n{width:70px}.invt .e{width:150px}
@@ -204,13 +208,12 @@ label.f{font-size:12.5px}
 ::selection{background:#e9e6dc;color:#111}
 [hidden]{display:none!important}
 main>*,.inv>*{min-width:0}
-@media (max-width:600px){.invt{min-width:520px}.invt .e{width:128px}.invt .n{width:58px}}
 .invt th,.invt td{text-align:left}
 .invt input[data-k=eq]{font-weight:500}
 .home{display:flex;flex-direction:column;gap:18px}
 .hero{padding:6px 0 4px}.hero h1{margin:0 0 6px}
 .step{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:14px}
-.step>header{display:flex;gap:14px;align-items:flex-start;position:static;background:none;border:0;padding:0;backdrop-filter:none}
+.step>header{z-index:auto;display:flex;gap:14px;align-items:flex-start;position:static;background:none;border:0;padding:0;backdrop-filter:none}
 .step h2{margin:2px 0 2px}.step header p{margin:0;color:var(--muted);font-size:14px}
 .pbtn[aria-pressed=true]{border-color:var(--accent);background:var(--hover)}
 .hplot{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -232,8 +235,11 @@ dialog.sucdlg::backdrop{background:rgba(5,6,8,.7);backdrop-filter:blur(3px)}
 .sucdlg .pbtn{padding:18px 16px}.sucdlg h2{margin:0 0 4px}.sucdlg .lead{margin:0 0 16px}
 .sucdlg .dx{position:absolute;top:14px;right:14px;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
 .step .actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.inv .msg:empty,#eq-msg:empty,#h-msg:empty{display:none}
+.inv .row2 .f{flex:1 1 200px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+#inv-autor{height:36px;width:100%}
 .sgrp{display:flex;flex-direction:column;gap:12px}.sgrp>h3{margin:6px 0 0;font-size:16px}
-@media (max-width:760px){.hplot{grid-template-columns:1fr}.step{padding:16px}.invt input[data-k=eq]{min-width:170px}.invt input[data-k=notas]{min-width:140px}}
+@media (max-width:760px){.hplot{grid-template-columns:1fr}.step{padding:16px}}
 </style>
 
 <header>
@@ -1173,9 +1179,7 @@ const EQF=[
  ["players","Reproductores y mixer","txt","Ej. 2 CDJ-3000, DJM-900NXS2"],
  ["midi","Controladores MIDI","txt","Ej. M-Audio Oxygen V49"],
  ["red","Red","txt","Ej. Router dedicado, switch, cable a la cabina"],
- ["h","Equipo de iluminación"],
- ["luces","Equipo que no está en el plot","area","Humo, láser, pantallas, robóticas en bodega…"],
- ["notas","Notas","area","Lo que debamos saber: fallas, cables, horarios…"]
+ ["notas","Notas","area","Lo que debamos saber: fallas, cables, configuración…"]
 ];
 const EQKEYS=EQF.filter(f=>f[0]!=="h").map(f=>f[0]);
 const eqClean=d=>{const o={};EQKEYS.forEach(k=>{const f=EQF.find(x=>x[0]===k);let v=String(d&&d[k]||"").slice(0,f[2]==="area"?400:80);if(f[2]==="num")v=v?String(Math.max(0,Math.min(64,Math.round(+v||0)))):"";o[k]=v});return o};
@@ -1207,8 +1211,8 @@ function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucP
     <div class="row2"><button class="btn${cur?"":" pri"}" type="button" id="h-edit">${cur?"Abrir en el editor":"Crear plot"}</button>${DB?`<button class="btn" type="button" id="h-filebtn">Importar archivo…</button><input id="h-file" type="file" accept=".json,application/json" hidden>`:""}</div>
     ${DB&&opts?`<div class="row2"><select id="h-saved" aria-label="Plot guardado" style="max-width:260px">${opts}</select><button class="btn" type="button" id="h-use">Usar este plot</button></div>`:""}
     <div class="msg" role="status" id="h-msg">${esc(homeMsg)}</div></div></div>`:lock("Primero elige tu sucursal.")}</section>
- <section class="step"><header><div><h2>Tu equipo</h2><p>Computadora, software, hardware, show control y luces. Lo usamos para que las escenas funcionen en tu sistema.</p></div></header>
-  ${S_?eqFormHTML()+`<div class="row2"><label class="ctl" style="flex:1;min-width:180px">Lo llenó <input id="eq-autor" value="${esc(EQ.autor)}" placeholder="Tu nombre"></label><button class="btn pri" type="button" id="eq-save">Guardar equipo</button></div>
+ <section class="step"><header><div><h2>Sistema de control</h2><p>La computadora, el software y el hardware con los que controlas las luces. Las luces van en el inventario.</p></div></header>
+  ${S_?eqFormHTML()+`<div class="row2"><label class="ctl" style="flex:1;min-width:180px">Lo llenó <input id="eq-autor" value="${esc(EQ.autor)}" placeholder="Tu nombre"></label><button class="btn pri" type="button" id="eq-save">Guardar sistema</button></div>
    <div class="msg" role="status" id="eq-msg">${esc(eqMsg||(EQ.updatedAt?"Guardado el "+invDate(EQ.updatedAt)+(EQ.autor?" por "+EQ.autor:"")+".":""))}</div>`:lock("Primero elige tu sucursal.")}</section>
  <section class="step"><header><div><h2>Tus escenas</h2><p>Básicas, sugeridas para tu plot y experimentos.</p></div></header>
   ${!DEV?`<p class="hint" style="margin:0">Las escenas se activan cuando revisemos tu plot y tu equipo.</p>`:S_?`<div class="sgrp"><h3>Básicas</h3><div class="grid">${GENERALES.map(e=>sceneCard(e,S_.cabezas)).join("")}</div>
@@ -1229,7 +1233,7 @@ function renderHome(){const S_=SUCURSALES.find(s=>s.id===suc),cur=S_?currentSucP
 }
 async function saveEq(){const m=$("#eq-msg"),say=t=>{eqMsg=t;if(m)m.textContent=t};if(!DB){say("Guardar no está disponible en esta vista.");return}
  const d={...eqClean(EQ.v),autor:String(EQ.autor||"").trim().slice(0,40),updatedAt:Date.now()};
- try{await DB.collection("equipo").doc(EQ.sid).set(d);EQ.dirty=false;EQ.v=eqClean(d);EQ.autor=d.autor;EQ.updatedAt=d.updatedAt;eqMsg="";renderHome();say("Equipo guardado.")}
+ try{await DB.collection("equipo").doc(EQ.sid).set(d);EQ.dirty=false;EQ.v=eqClean(d);EQ.autor=d.autor;EQ.updatedAt=d.updatedAt;eqMsg="";renderHome();say("Sistema guardado.")}
  catch(e){say("No se pudo guardar. Puede que tu acceso sea de solo lectura.")}}
 function refreshHome(){if(view!=="home")return;const a=document.activeElement;if(a&&main.contains(a)&&a.matches("input,select,textarea"))return;if(EQ&&EQ.dirty||INV&&INV.dirty)return;renderHome()}
 
